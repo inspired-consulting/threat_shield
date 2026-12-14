@@ -5,6 +5,21 @@
 Short entries for open work without a plan of its own. When work on an entry starts and
 needs steps, it gets its own file in this folder and is removed from here.
 
+## Replace Mailgun with Azure Communication Services
+
+The app sends mails with Mailgun (`config/runtime.exs`), but the Mailgun account is no longer
+in use. Confirmation, password reset, and invite mails are not delivered until this is done.
+
+- Create own mail resources in Azure with data location Europe. The infrastructure of the
+  website inspired-engineering.de uses the same service and can serve as a template.
+- Send from a subdomain, for example `mail.threatshield.eu`, so that the mail setup of the main
+  domain stays unchanged. This needs DNS records for verification, SPF, and DKIM.
+- Use `Swoosh.Adapters.AzureCommunicationServices` with an access key from Secret Manager.
+  Change the sender in `UserNotifier`, and remove the package `multipart`.
+- At the end, delete the Mailgun key and the DNS records of `mg.inspired.consulting`.
+
+Open points: who maintains the Azure resources, and the sending limits of a new domain.
+
 ## Upgrade Tailwind CSS to 4
 
 The app uses Tailwind 3.3 (`config/config.exs`, `assets/tailwind.config.js`). Version 4 moves
