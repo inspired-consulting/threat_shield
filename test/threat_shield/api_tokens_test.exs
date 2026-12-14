@@ -18,7 +18,11 @@ defmodule ThreatShield.ApiTokensTest do
 
   test "stores only the hash, and the secret gives the scope", %{user: user, organisation: org} do
     assert {:ok, token, "ts_" <> _ = secret} =
-             ApiTokens.create_token(user, org, %{name: "Import", valid_days: 30})
+             ApiTokens.create_token(user, %{
+               name: "Import",
+               organisation_id: org.id,
+               valid_days: 30
+             })
 
     assert token.read_only
     assert DateTime.diff(token.expires_at, DateTime.utc_now(), :day) in 29..30
@@ -37,9 +41,9 @@ defmodule ThreatShield.ApiTokensTest do
     assert {:error, :unauthorized} = ApiTokens.authenticate("")
   end
 
-  test "rejects invalid values", %{user: user, organisation: org} do
-    assert {:error, changeset} = ApiTokens.create_token(user, org, %{name: "", valid_days: 9999})
-    assert %{name: [_], valid_days: [_]} = errors_on(changeset)
+  test "rejects invalid values", %{user: user} do
+    assert {:error, changeset} = ApiTokens.create_token(user, %{name: "", valid_days: 9999})
+    assert %{name: [_], organisation_id: [_], valid_days: [_]} = errors_on(changeset)
   end
 
   test "an expired or revoked token is invalid", %{user: user, organisation: org} do
@@ -48,7 +52,7 @@ defmodule ThreatShield.ApiTokensTest do
     assert {:error, :unauthorized} = ApiTokens.authenticate(secret)
 
     secret = api_token_fixture(user, org)
-    [token, _expired] = ApiTokens.list_tokens(user, org)
+    [token, _expired] = ApiTokens.list_tokens(user)
     assert {:ok, _} = ApiTokens.revoke_token(user, token.id)
     assert {:error, :unauthorized} = ApiTokens.authenticate(secret)
     assert {:error, :not_found} = ApiTokens.revoke_token(user, token.id)
@@ -56,16 +60,17 @@ defmodule ThreatShield.ApiTokensTest do
 
   test "another user can neither see, revoke, nor create tokens", %{user: user, organisation: org} do
     api_token_fixture(user, org)
-    [token] = ApiTokens.list_tokens(user, org)
+    [token] = ApiTokens.list_tokens(user)
 
     member = user_fixture()
     membership_fixture(org, member, :owner)
-    assert ApiTokens.list_tokens(member, org) == []
+    assert ApiTokens.list_tokens(member) == []
     assert {:error, :not_found} = ApiTokens.revoke_token(member, token.id)
 
-    assert_raise Ecto.NoResultsError, fn ->
-      ApiTokens.create_token(user_fixture(), org, %{name: "x"})
-    end
+    assert {:error, changeset} =
+             ApiTokens.create_token(user_fixture(), %{name: "x", organisation_id: org.id})
+
+    assert errors_on(changeset) == %{organisation_id: ["is invalid"]}
   end
 
   test "the token follows the role and ends with the membership", %{organisation: org} do

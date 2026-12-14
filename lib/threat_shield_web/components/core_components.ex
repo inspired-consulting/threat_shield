@@ -763,6 +763,14 @@ defmodule ThreatShieldWeb.CoreComponents do
                   </.link>
                 </li>
                 <li class="context-menu-item">
+                  <.link
+                    href={~p"/users/api-tokens"}
+                    class="text-[0.8125rem] leading-6 text-primary-500 hover:underline"
+                  >
+                    {dgettext("users", "API tokens")}
+                  </.link>
+                </li>
+                <li class="context-menu-item">
                   <.link class="text-[0.8125rem] leading-6 text-primary-500 hover:underline text-gray-200">
                     {dgettext("users", "Support")}
                   </.link>

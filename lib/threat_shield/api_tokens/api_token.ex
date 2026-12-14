@@ -22,6 +22,8 @@ defmodule ThreatShield.ApiTokens.ApiToken do
     field :expires_at, :utc_datetime
     field :last_used_at, :utc_datetime
 
+    # Only for the form. `ApiTokens.create_token/2` finds the membership of the user with it.
+    field :organisation_id, :integer, virtual: true
     field :valid_days, :integer, virtual: true, default: 90
 
     belongs_to :membership, Membership
@@ -37,8 +39,8 @@ defmodule ThreatShield.ApiTokens.ApiToken do
   @doc false
   def changeset(token, attrs) do
     token
-    |> cast(attrs, [:name, :read_only, :valid_days])
-    |> validate_required([:name, :read_only, :valid_days])
+    |> cast(attrs, [:name, :organisation_id, :read_only, :valid_days])
+    |> validate_required([:name, :organisation_id, :read_only, :valid_days])
     |> validate_length(:name, max: 60)
     |> validate_inclusion(:valid_days, @validity_in_days)
   end
@@ -84,8 +86,10 @@ defmodule ThreatShield.ApiTokens.ApiToken do
     |> where([membership: m], m.user_id == ^user_id)
   end
 
-  def for_organisation(query, org_id) do
-    where(query, [membership: m], m.organisation_id == ^org_id)
+  def with_organisation(query) do
+    query
+    |> join(:inner, [membership: m], assoc(m, :organisation), as: :organisation)
+    |> preload([membership: m, organisation: o], membership: {m, organisation: o})
   end
 
   def select(query) do

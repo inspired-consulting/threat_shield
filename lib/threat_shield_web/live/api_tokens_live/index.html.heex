@@ -1,19 +1,13 @@
 <section class="w-full bg-white pb-6 shadow-primary-200 shadow-sm">
   <div class="ts-container">
     <.header>
-      <.h1>{dgettext("api-tokens", "Your API tokens for")}</.h1>
-      <.h3>
-        <span class="text-gray-700 inline-block">
-          <Icons.organisation_icon class="w-5 h-5" />
-        </span>
-        {@organisation.name}
-      </.h3>
+      <.h1>{dgettext("api-tokens", "Your API tokens")}</.h1>
     </.header>
 
     <p class="help-text">
       {dgettext(
         "api-tokens",
-        "A token gives access to the REST API for this organisation, with your role. Other members cannot see your tokens."
+        "A token gives access to the REST API for one organisation, with your role. Other members cannot see your tokens."
       )}
       <.link href={~p"/api/v1/openapi.json"} class="underline">
         {dgettext("api-tokens", "API description (OpenAPI)")}
@@ -33,6 +27,7 @@
 
     <.table :if={@tokens != []} id="api-tokens" rows={@tokens}>
       <:col :let={token} label="Name">{token.name}</:col>
+      <:col :let={token} label="Organisation">{token.membership.organisation.name}</:col>
       <:col :let={token} label="Access">{access_label(token.read_only)}</:col>
       <:col :let={token} label="Valid until">
         {convert_date(token.expires_at)}
@@ -58,8 +53,25 @@
 
 <section class="ts-container my-8">
   <.h3>{dgettext("api-tokens", "New token")}</.h3>
-  <.simple_form for={@form} id="api-token-form" phx-change="validate" phx-submit="save">
+  <p :if={@organisation_options == []}>
+    {dgettext("api-tokens", "You need an organisation before you can create a token.")}
+  </p>
+  <.simple_form
+    :if={@organisation_options != []}
+    for={@form}
+    id="api-token-form"
+    phx-change="validate"
+    phx-submit="save"
+  >
     <.input field={@form[:name]} type="text" label="Name" required />
+    <.input
+      field={@form[:organisation_id]}
+      type="select"
+      label="Organisation"
+      prompt={if length(@organisation_options) > 1, do: dgettext("api-tokens", "Please choose")}
+      options={@organisation_options}
+      required
+    />
     <.input field={@form[:read_only]} type="select" label="Access" options={access_options()} />
     <.input
       field={@form[:valid_days]}
