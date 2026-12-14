@@ -16,7 +16,7 @@ defmodule ThreatShieldWeb.EntityMenuLiveTest do
   alias ThreatShield.ThreatsFixtures
 
   alias ThreatShield.Repo
-  alias ThreatShield.Systems
+  alias ThreatShield.Components
   alias ThreatShield.Mitigations.Mitigation
   alias ThreatShield.Risks.Risk
   alias ThreatShield.Threats.Threat
@@ -26,8 +26,8 @@ defmodule ThreatShieldWeb.EntityMenuLiveTest do
   setup %{user: user} do
     organisation = OrganisationsFixtures.organisation_fixture(user)
 
-    {:ok, system} =
-      Systems.create_system(user, organisation, %{
+    {:ok, component} =
+      Components.create_component(user, organisation, %{
         name: "Web shop",
         description: "Sells products",
         attributes: %{}
@@ -44,7 +44,7 @@ defmodule ThreatShieldWeb.EntityMenuLiveTest do
 
     paths = %{
       organisation: org_path,
-      system: org_path <> "/systems/#{system.id}",
+      component: org_path <> "/components/#{component.id}",
       asset: org_path <> "/assets/#{asset.id}",
       threat: threat_path,
       risk: risk_path,

@@ -38,11 +38,11 @@ defmodule ThreatShieldWeb.ThreatLive.ThreatForm do
           required
         />
         <.input
-          :if={assigns[:system_options]}
-          field={@form[:system_id]}
+          :if={assigns[:component_options]}
+          field={@form[:component_id]}
           type="select"
           label="System"
-          options={@system_options}
+          options={@component_options}
         />
         <.input
           :if={assigns[:asset_options]}

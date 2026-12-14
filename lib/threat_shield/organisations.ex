@@ -43,7 +43,7 @@ defmodule ThreatShield.Organisations do
     Organisation.get(org_id)
     |> Organisation.for_user(user_id)
     |> Organisation.preload_membership()
-    |> Organisation.with_systems()
+    |> Organisation.with_components()
     |> Organisation.with_threats()
     |> Organisation.with_assets()
     |> Repo.one!()

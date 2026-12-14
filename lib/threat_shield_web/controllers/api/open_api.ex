@@ -6,10 +6,10 @@ defmodule ThreatShieldWeb.Api.OpenApi do
   alias ThreatShield.Accounts.Organisation
   alias ThreatShield.Mitigations.Mitigation
   alias ThreatShield.Risks.Risk
-  alias ThreatShield.Systems.System
+  alias ThreatShield.Components.Component
 
   @entities [
-    {"System", "systems"},
+    {"Component", "components"},
     {"Asset", "assets"},
     {"Threat", "threats"},
     {"Risk", "risks"},
@@ -24,6 +24,7 @@ defmodule ThreatShieldWeb.Api.OpenApi do
         version: "1",
         description:
           "Read, create, and update the threat model of one organisation. " <>
+            "A system is a component. " <>
             "A personal API token selects the organisation and gives the rights of its user. " <>
             "Users create tokens on the page [API tokens](/users/api-tokens).\n\n" <>
             "Requests that you send from the documentation page read and change real data. " <>
@@ -112,8 +113,8 @@ defmodule ThreatShieldWeb.Api.OpenApi do
     }
   end
 
-  defp filters("Asset"), do: [id_filter("system_id")]
-  defp filters("Threat"), do: [id_filter("system_id"), id_filter("asset_id")]
+  defp filters("Asset"), do: [id_filter("component_id")]
+  defp filters("Threat"), do: [id_filter("component_id"), id_filter("asset_id")]
   defp filters("Risk"), do: [id_filter("threat_id"), query("status", status(Risk))]
   defp filters("Mitigation"), do: [id_filter("risk_id"), query("status", status(Mitigation))]
   defp filters(_name), do: []
@@ -199,11 +200,11 @@ defmodule ThreatShieldWeb.Api.OpenApi do
     )
   end
 
-  defp fields("System"), do: %{"attributes" => attributes(names(System.attributes()))}
+  defp fields("Component"), do: %{"attributes" => attributes(names(Component.attributes()))}
 
   defp fields("Asset") do
     %{
-      "system_id" => optional("integer"),
+      "component_id" => optional("integer"),
       "criticality_loss" => scale(),
       "criticality_theft" => scale(),
       "criticality_publication" => scale(),
@@ -217,7 +218,7 @@ defmodule ThreatShieldWeb.Api.OpenApi do
   end
 
   defp fields("Threat"),
-    do: %{"system_id" => optional("integer"), "asset_id" => optional("integer")}
+    do: %{"component_id" => optional("integer"), "asset_id" => optional("integer")}
 
   defp fields("Risk") do
     %{

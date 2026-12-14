@@ -14,31 +14,31 @@ defmodule ThreatShieldWeb.Api.Entities do
   alias ThreatShield.Risks
   alias ThreatShield.Risks.Risk
   alias ThreatShield.Scope
-  alias ThreatShield.Systems
+  alias ThreatShield.Components
   alias ThreatShield.Threats
 
-  @kinds [:system, :asset, :threat, :risk, :mitigation]
+  @kinds [:component, :asset, :threat, :risk, :mitigation]
 
   def kinds(), do: @kinds
 
   @doc """
   The allowed filters of `list/3`: the name, and `:id` or the list of allowed values.
   """
-  def filters(:system), do: []
-  def filters(:asset), do: [system_id: :id]
-  def filters(:threat), do: [system_id: :id, asset_id: :id]
+  def filters(:component), do: []
+  def filters(:asset), do: [component_id: :id]
+  def filters(:threat), do: [component_id: :id, asset_id: :id]
   def filters(:risk), do: [threat_id: :id, status: Ecto.Enum.values(Risk, :status)]
   def filters(:mitigation), do: [risk_id: :id, status: Ecto.Enum.values(Mitigation, :status)]
 
   @doc """
   The right that is needed to create or update an entity.
   """
-  def right(:create, :system), do: :create_system
+  def right(:create, :component), do: :create_component
   def right(:create, :asset), do: :create_asset
   def right(:create, :threat), do: :create_threat
   def right(:create, :risk), do: :create_risk
   def right(:create, :mitigation), do: :create_mitigation
-  def right(:update, :system), do: :edit_system
+  def right(:update, :component), do: :edit_component
   def right(:update, :asset), do: :edit_asset
   def right(:update, :threat), do: :edit_threat
   def right(:update, :risk), do: :edit_risk
@@ -53,8 +53,8 @@ defmodule ThreatShieldWeb.Api.Entities do
     end
   end
 
-  defp list_page(:system, scope, filters, page, size),
-    do: Systems.list_page(scope, filters, page, size)
+  defp list_page(:component, scope, filters, page, size),
+    do: Components.list_page(scope, filters, page, size)
 
   defp list_page(:asset, scope, filters, page, size),
     do: Assets.list_page(scope, filters, page, size)
@@ -68,7 +68,7 @@ defmodule ThreatShieldWeb.Api.Entities do
   defp list_page(:mitigation, scope, filters, page, size),
     do: Mitigations.list_page(scope, filters, page, size)
 
-  def get(%Scope{} = scope, :system, id), do: fetch(scope, id, &Systems.fetch_system/2)
+  def get(%Scope{} = scope, :component, id), do: fetch(scope, id, &Components.fetch_component/2)
   def get(%Scope{} = scope, :asset, id), do: fetch(scope, id, &Assets.fetch_asset/2)
   def get(%Scope{} = scope, :threat, id), do: fetch(scope, id, &Threats.fetch_threat/2)
   def get(%Scope{} = scope, :risk, id), do: fetch(scope, id, &Risks.fetch_risk/2)
@@ -80,8 +80,8 @@ defmodule ThreatShieldWeb.Api.Entities do
     with :ok <- check_right(scope, right(:create, kind)), do: do_create(kind, scope, params)
   end
 
-  defp do_create(:system, scope, params),
-    do: Systems.create_system(scope.user, scope.organisation, params)
+  defp do_create(:component, scope, params),
+    do: Components.create_component(scope.user, scope.organisation, params)
 
   defp do_create(:asset, scope, params) do
     with :ok <- check_references(:asset, scope, params),
@@ -111,7 +111,9 @@ defmodule ThreatShieldWeb.Api.Entities do
     end
   end
 
-  defp do_update(:system, user, system, params), do: Systems.update_system(user, system, params)
+  defp do_update(:component, user, component, params),
+    do: Components.update_component(user, component, params)
+
   defp do_update(:asset, user, asset, params), do: Assets.update_asset(user, asset, params)
   defp do_update(:threat, user, threat, params), do: Threats.update_threat(user, threat, params)
   defp do_update(:risk, user, risk, params), do: Risks.update_risk(user, risk, params)
@@ -120,7 +122,7 @@ defmodule ThreatShieldWeb.Api.Entities do
     do: Mitigations.update_mitigation(user, mitigation, params)
 
   defp check_references(kind, scope, params) when kind in [:asset, :threat] do
-    with {:ok, _} <- fetch_reference(scope, params, "system_id", &Systems.fetch_system/2),
+    with {:ok, _} <- fetch_reference(scope, params, "component_id", &Components.fetch_component/2),
          {:ok, _} <- check_asset(kind, scope, params) do
       :ok
     end

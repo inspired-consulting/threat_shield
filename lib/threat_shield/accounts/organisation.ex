@@ -2,7 +2,7 @@ defmodule ThreatShield.Accounts.Organisation do
   use Ecto.Schema
   import Ecto.Changeset
 
-  alias ThreatShield.Systems.System
+  alias ThreatShield.Components.Component
   alias ThreatShield.Accounts.User
   alias ThreatShield.DynamicAttribute
 
@@ -55,7 +55,7 @@ defmodule ThreatShield.Accounts.Organisation do
     many_to_many :users, ThreatShield.Accounts.User, join_through: "memberships"
 
     has_many :memberships, ThreatShield.Accounts.Membership
-    has_many :systems, ThreatShield.Systems.System
+    has_many :components, ThreatShield.Components.Component
     has_many :threats, ThreatShield.Threats.Threat
     has_many :assets, ThreatShield.Assets.Asset
     has_many :invites, ThreatShield.Members.Invite
@@ -85,15 +85,15 @@ defmodule ThreatShield.Accounts.Organisation do
     Enum.find(memberships, fn m -> m.user_id == user_id end)
   end
 
-  def list_system_options(%__MODULE__{systems: systems}) do
-    [{"None", nil} | Enum.map(systems, fn s -> {s.name, s.id} end)]
+  def list_component_options(%__MODULE__{components: components}) do
+    [{"None", nil} | Enum.map(components, fn c -> {c.name, c.id} end)]
   end
 
   def list_asset_options(%__MODULE__{assets: assets}) do
     [{"None", nil} | Enum.map(assets, fn a -> {a.name, a.id} end)]
   end
 
-  def describe(%__MODULE__{name: name, attributes: attributes, systems: systems}) do
+  def describe(%__MODULE__{name: name, attributes: attributes, components: components}) do
     name_string = """
     The name of the organisation is "#{name}".
     """
@@ -109,13 +109,13 @@ defmodule ThreatShield.Accounts.Organisation do
         (@attributes
          |> Enum.map_join("\n", fn d -> ~s{"#{d.name}: ", "#{d.description}"} end))
 
-    system_description =
+    component_description =
       "It has the following systems:\n" <>
-        (systems
-         |> Enum.map(fn sys -> System.describe(sys) end)
+        (components
+         |> Enum.map(fn sys -> Component.describe(sys) end)
          |> Enum.join("\n"))
 
-    [name_string, attribute_values, attribute_description, system_description]
+    [name_string, attribute_values, attribute_description, component_description]
     |> Enum.join(" ")
   end
 
@@ -148,9 +148,9 @@ defmodule ThreatShield.Accounts.Organisation do
   def with_threats(query) do
     query
     |> join(:left, [organisation: o], assoc(o, :threats), as: :threats)
-    |> join(:left, [threats: t], assoc(t, :system), as: :threat_system)
+    |> join(:left, [threats: t], assoc(t, :component), as: :threat_component)
     |> join(:left, [threats: t], assoc(t, :asset), as: :threat_asset)
-    |> preload([threats: t, threat_system: s], threats: {t, system: s})
+    |> preload([threats: t, threat_component: s], threats: {t, component: s})
     |> preload([threats: t, threat_asset: a], threats: {t, asset: a})
   end
 
@@ -166,17 +166,17 @@ defmodule ThreatShield.Accounts.Organisation do
     |> preload([threats: t, mitigations: m, risks: r], threats: {t, risks: {r, mitigations: m}})
   end
 
-  def with_systems(query) do
+  def with_components(query) do
     query
-    |> join(:left, [organisation: o], assoc(o, :systems), as: :systems)
-    |> preload([systems: s], systems: s)
+    |> join(:left, [organisation: o], assoc(o, :components), as: :components)
+    |> preload([components: s], components: s)
   end
 
   def with_assets(query) do
     query
     |> join(:left, [organisation: o], assoc(o, :assets), as: :assets)
-    |> join(:left, [assets: a], assoc(a, :system), as: :asset_systems)
-    |> preload([assets: a, asset_systems: s], assets: {a, system: s})
+    |> join(:left, [assets: a], assoc(a, :component), as: :asset_components)
+    |> preload([assets: a, asset_components: s], assets: {a, component: s})
   end
 
   def with_memberships(query) do

@@ -83,8 +83,8 @@ defmodule ThreatShieldWeb.Mcp.Tools do
     %{
       title: "List entities",
       description:
-        "Lists systems, assets, threats, risks, or mitigations of the organisation, " <>
-          "page by page. A threat can belong to a system and an asset, a risk belongs to a " <>
+        "Lists components (systems), assets, threats, risks, or mitigations of the organisation, " <>
+          "page by page. A threat can belong to a component and an asset, a risk belongs to a " <>
           "threat, and a mitigation belongs to a risk.",
       inputSchema: %{
         type: "object",
@@ -104,7 +104,7 @@ defmodule ThreatShieldWeb.Mcp.Tools do
   defp definition(_name, :get) do
     %{
       title: "Read one entity",
-      description: "Returns one system, asset, threat, risk, or mitigation.",
+      description: "Returns one component (system), asset, threat, risk, or mitigation.",
       inputSchema: %{
         type: "object",
         properties: %{"kind" => kind_schema(), "id" => %{type: "integer"}},

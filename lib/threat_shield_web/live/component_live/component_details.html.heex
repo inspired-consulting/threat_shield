@@ -3,24 +3,24 @@
     <div class="min-h-10 pb-2">
       <.h1>
         <span class="text-gray-800 inline-block">
-          <Icons.system_icon class="w-5 h-5" />
+          <Icons.component_icon class="w-5 h-5" />
         </span>
-        {@system.name}
+        {@component.name}
       </.h1>
       <p class="text-sm leading-6 text-gray-600 font-normal">
-        {@system.description}
+        {@component.description}
       </p>
     </div>
     <div>
       <.dropdown>
         <:links>
           <.delete_menu_item
-            :if={may?(@membership, :delete_system)}
-            value={%{sys_id: @system.id}}
+            :if={may?(@membership, :delete_component)}
+            value={%{component_id: @component.id}}
           />
           <.edit_menu_item
-            :if={may?(@membership, :edit_system)}
-            patch={~p"/organisations/#{@organisation.id}/systems/#{@system.id}/edit"}
+            :if={may?(@membership, :edit_component)}
+            patch={~p"/organisations/#{@organisation.id}/components/#{@component.id}/edit"}
           />
         </:links>
       </.dropdown>
@@ -28,7 +28,7 @@
   </div>
   <div class="ts-container w-full">
     <div class="grid grid-cols-4 gap-2 px-2 py-2 bg-primary-100">
-      <.input_attribute attributes={@system.attributes}></.input_attribute>
+      <.input_attribute attributes={@component.attributes}></.input_attribute>
     </div>
   </div>
 
@@ -50,36 +50,36 @@
   <.live_component
     :if={@current_tab == :assets}
     module={ThreatShieldWeb.AssetLive.AssetsList}
-    id={"assets_for_system_#{@system.id}"}
+    id={"assets_for_component_#{@component.id}"}
     scope={@scope}
-    system={@system}
-    origin={link_to(@system)}
+    component={@component}
+    origin={link_to(@component)}
   />
 
   <.live_component
     :if={@current_tab == :threats}
     module={ThreatShieldWeb.ThreatLive.ThreatsList}
-    id={"threats_for_system_#{@system.id}"}
+    id={"threats_for_component_#{@component.id}"}
     scope={@scope}
-    origin={link_to(@system)}
+    origin={link_to(@component)}
   />
 
   <.modal
-    :if={@live_action == :edit_system}
-    id="system-modal"
+    :if={@live_action == :edit_component}
+    id="component-modal"
     show
-    on_cancel={JS.patch(link_to(@system))}
+    on_cancel={JS.patch(link_to(@component))}
   >
     <.live_component
-      module={ThreatShieldWeb.SystemLive.SystemForm}
-      id={@system.id}
+      module={ThreatShieldWeb.ComponentLive.ComponentForm}
+      id={@component.id}
       title={@page_title}
       action={@live_action}
       organisation={@organisation}
-      system={@system}
+      component={@component}
       current_user={@current_user}
-      attributes={System.attributes()}
-      patch={link_to(@system)}
+      attributes={Component.attributes()}
+      patch={link_to(@component)}
     />
   </.modal>
 </section>

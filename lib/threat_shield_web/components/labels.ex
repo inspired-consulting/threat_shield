@@ -4,26 +4,26 @@ defmodule ThreatShieldWeb.Labels do
   use ThreatShieldWeb, :verified_routes
   use Gettext, backend: ThreatShieldWeb.Gettext
 
-  alias ThreatShield.Systems.System
+  alias ThreatShield.Components.Component
   alias ThreatShield.Assets.Asset
   alias ThreatShield.Threats.Threat
   alias ThreatShield.Risks.Risk
 
-  def system_label(%Risk{} = risk) do
-    system_label(risk.threat)
+  def component_label(%Risk{} = risk) do
+    component_label(risk.threat)
   end
 
-  def system_label(%Threat{} = threat) do
-    system_label(threat.system)
+  def component_label(%Threat{} = threat) do
+    component_label(threat.component)
   end
 
-  def system_label(%Asset{} = asset) do
-    system_label(asset.system)
+  def component_label(%Asset{} = asset) do
+    component_label(asset.component)
   end
 
-  def system_label(%System{} = system), do: system.name
+  def component_label(%Component{} = component), do: component.name
 
-  def system_label(_), do: "-"
+  def component_label(_), do: "-"
 
   def asset_label(%Risk{} = risk) do
     asset_label(risk.threat)

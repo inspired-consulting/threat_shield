@@ -1,6 +1,7 @@
 # Plan: new data model
 
-**Status:** in progress. Step 1 is done, see [Demo data](../specs/demo-data.md). Last updated 2026-12-14.
+**Status:** in progress. Steps 1 ([demo data](../specs/demo-data.md)) and 2
+(components instead of systems) are done. Last updated 2026-12-14.
 
 The goal is a model that describes real systems and the risk management of an organisation,
 without entering things twice. It covers the issues #186, #187, #188, #190, #191, and #200, and
@@ -56,8 +57,6 @@ Each step is one PR that can be tested in the running app. It includes the pages
 prompts, the Excel export, the API with its documentation, the MCP tools, and tests with a
 second organisation and a viewer.
 
-2. **Rename systems to components.** Schema, context, rights, API, and tools. No new behavior.
-   The pages still say "Systems".
 3. **Keys.** The field `key` for all five kinds of entities, with a unique index. Risks and
    mitigations get an `organisation_id` for it; mitigations need it for step 8, too.
    - The forms suggest the next key, for example `C-07` for a component. A counter per
@@ -79,7 +78,7 @@ second organisation and a viewer.
 8. **Mitigations.** Links to several risks, due date, and owner. `is_implemented` is removed,
    because the status says the same.
 
-Step 2 starts the spec `docs/specs/data-model.md`. Every later step extends it.
+Every step extends the spec [Data model](../specs/data-model.md).
 
 ## Later, not part of this plan
 

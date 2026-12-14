@@ -10,7 +10,7 @@ defmodule ThreatShield.DemoData do
 
   alias ThreatShield.Accounts
   alias ThreatShield.Accounts.{Membership, Organisation, User}
-  alias ThreatShield.{Assets, Mitigations, Organisations, Risks, Systems, Threats}
+  alias ThreatShield.{Assets, Mitigations, Organisations, Risks, Components, Threats}
   alias ThreatShield.Repo
 
   @users [
@@ -28,7 +28,7 @@ defmodule ThreatShield.DemoData do
     attributes: %{"Industry" => "retail", "Size" => "medium"}
   }
 
-  @systems %{
+  @components %{
     shop: %{
       name: "Web shop",
       description: "Customers browse products, place orders, and pay online.",
@@ -84,7 +84,7 @@ defmodule ThreatShield.DemoData do
        }}
   }
 
-  # {system, asset, threat, risks}, and each risk as {risk, mitigations}
+  # {component, asset, threat, risks}, and each risk as {risk, mitigations}
   @threats [
     {:shop, :customers,
      %{
@@ -256,21 +256,21 @@ defmodule ThreatShield.DemoData do
       Repo.insert!(%Membership{organisation: organisation, user: users[role], role: role})
     end
 
-    systems =
-      Map.new(@systems, fn {name, attrs} ->
-        {:ok, system} = Systems.create_system(owner, organisation, attrs)
-        {name, system.id}
+    components =
+      Map.new(@components, fn {name, attrs} ->
+        {:ok, component} = Components.create_component(owner, organisation, attrs)
+        {name, component.id}
       end)
 
     assets =
-      Map.new(@assets, fn {name, {system, attrs}} ->
-        attrs = Map.put(attrs, :system_id, systems[system])
+      Map.new(@assets, fn {name, {component, attrs}} ->
+        attrs = Map.put(attrs, :component_id, components[component])
         {:ok, asset} = Assets.create_asset(owner, organisation, attrs)
         {name, asset.id}
       end)
 
-    for {system, asset, attrs, risks} <- @threats do
-      attrs = Map.merge(attrs, %{system_id: systems[system], asset_id: assets[asset]})
+    for {component, asset, attrs, risks} <- @threats do
+      attrs = Map.merge(attrs, %{component_id: components[component], asset_id: assets[asset]})
       {:ok, threat} = Threats.create_threat(owner, organisation, attrs)
       create_risks(owner, threat, risks)
     end

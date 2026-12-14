@@ -1,6 +1,6 @@
 # 0004 Components instead of systems
 
-**Status:** Proposed (2026-12-14)
+**Status:** Accepted (2026-12-14)
 
 ## Context
 

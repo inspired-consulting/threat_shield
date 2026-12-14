@@ -15,46 +15,46 @@ defmodule ThreatShieldWeb.ScopeUrlBinding do
     statics: ThreatShieldWeb.static_paths()
 
   def threat_scope_from_params(%User{} = user, %Threat{} = threat, params) when is_map(params) do
-    system = if Map.has_key?(params, "sys_id"), do: threat.system, else: nil
+    component = if Map.has_key?(params, "component_id"), do: threat.component, else: nil
     asset = if Map.has_key?(params, "asset_id"), do: threat.asset, else: nil
 
     Scope.for(user, threat.organisation,
       threat: threat,
-      system: system,
+      component: component,
       asset: asset
     )
   end
 
   def asset_scope_from_params(%User{} = user, %Asset{} = asset, params) when is_map(params) do
-    system = if Map.has_key?(params, "sys_id"), do: asset.system, else: nil
+    component = if Map.has_key?(params, "component_id"), do: asset.component, else: nil
 
     Scope.for(user, asset.organisation,
-      system: system,
+      component: component,
       asset: asset
     )
   end
 
   def threat_scope_to_url(%Scope{threat: threat} = scope) do
-    if is_nil(scope.system) do
+    if is_nil(scope.component) do
       ~p"/organisations/#{threat.organisation.id}/threats/#{threat.id}"
     else
-      ~p"/organisations/#{threat.organisation.id}/systems/#{scope.system.id}/threats/#{threat.id}"
+      ~p"/organisations/#{threat.organisation.id}/components/#{scope.component.id}/threats/#{threat.id}"
     end
   end
 
   def asset_scope_to_url(%Scope{asset: asset} = scope) do
-    if is_nil(scope.system) do
+    if is_nil(scope.component) do
       ~p"/organisations/#{asset.organisation.id}/assets/#{asset.id}"
     else
-      ~p"/organisations/#{asset.organisation.id}/systems/#{scope.system.id}/assets/#{asset.id}"
+      ~p"/organisations/#{asset.organisation.id}/components/#{scope.component.id}/assets/#{asset.id}"
     end
   end
 
   def risk_scope_to_url(%Scope{organisation: org, threat: threat} = scope, risk) do
-    if is_nil(scope.system) do
+    if is_nil(scope.component) do
       ~p"/organisations/#{org.id}/threats/#{threat.id}/risks/#{risk.id}"
     else
-      ~p"/organisations/#{org.id}/systems/#{scope.system.id}/threats/#{threat.id}/risks/#{risk.id}"
+      ~p"/organisations/#{org.id}/components/#{scope.component.id}/threats/#{threat.id}/risks/#{risk.id}"
     end
   end
 end

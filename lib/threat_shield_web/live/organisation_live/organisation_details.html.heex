@@ -57,8 +57,8 @@
   <div class="tabs ts-container mt-6 flex gap-x-2">
     <.tab_button
       label={dgettext("common", "Systems")}
-      name={:systems}
-      active={@current_tab == :systems}
+      name={:components}
+      active={@current_tab == :components}
     />
     <.tab_button
       label={dgettext("common", "Assets")}
@@ -75,10 +75,10 @@
 
 <section class="ts-container mt-8">
   <.live_component
-    :if={@current_tab == :systems}
-    module={ThreatShieldWeb.SystemLive.SystemsList}
-    id={"systems_for_org_#{@organisation.id}"}
-    systems={@systems}
+    :if={@current_tab == :components}
+    module={ThreatShieldWeb.ComponentLive.ComponentsList}
+    id={"components_for_org_#{@organisation.id}"}
+    components={@components}
     scope={@scope}
     origin={link_to(@organisation)}
   />

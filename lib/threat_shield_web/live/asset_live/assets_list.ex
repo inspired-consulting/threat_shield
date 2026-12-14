@@ -7,7 +7,7 @@ defmodule ThreatShieldWeb.AssetLive.AssetsList do
   alias ThreatShield.Assets
 
   alias ThreatShield.Accounts.Organisation
-  alias ThreatShield.Systems.System
+  alias ThreatShield.Components.Component
 
   import ThreatShieldWeb.Helpers, only: [link_to: 1]
 
@@ -123,7 +123,7 @@ defmodule ThreatShieldWeb.AssetLive.AssetsList do
           parent_id={@id}
           title={dgettext("assets", "New Asset")}
           action={:new_asset}
-          system_options={systems_of_organisaton(@scope.organisation)}
+          component_options={components_of_organisation(@scope.organisation)}
           asset={prepare_asset(assigns)}
           patch={@origin}
         />
@@ -211,8 +211,8 @@ defmodule ThreatShieldWeb.AssetLive.AssetsList do
   defp load_and_filter_assets(socket, %{scope: %Scope{user: user, organisation: org} = scope}) do
     assets =
       case scope do
-        %Scope{system: %System{} = system} ->
-          Assets.find_by_system(user, system)
+        %Scope{component: %Component{} = component} ->
+          Assets.find_by_component(user, component)
 
         _ ->
           Assets.list_assets(user, org)
@@ -222,12 +222,12 @@ defmodule ThreatShieldWeb.AssetLive.AssetsList do
     |> assign(assets: assets)
   end
 
-  defp systems_of_organisaton(%Organisation{} = organisation) do
-    Organisation.list_system_options(organisation)
+  defp components_of_organisation(%Organisation{} = organisation) do
+    Organisation.list_component_options(organisation)
   end
 
-  defp prepare_asset(%{system: %System{} = system}) do
-    Assets.prepare_asset(system.id)
+  defp prepare_asset(%{component: %Component{} = component}) do
+    Assets.prepare_asset(component.id)
   end
 
   defp prepare_asset(_other), do: Assets.prepare_asset()

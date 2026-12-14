@@ -9,7 +9,7 @@ defmodule ThreatShieldWeb.ThreatLive.ThreatsList do
   alias ThreatShield.Threats.Threat
   alias ThreatShield.Assets.Asset
   alias ThreatShield.Accounts.Organisation
-  alias ThreatShield.Systems.System
+  alias ThreatShield.Components.Component
 
   import ThreatShieldWeb.Labels
   import ThreatShieldWeb.Helpers
@@ -17,10 +17,10 @@ defmodule ThreatShieldWeb.ThreatLive.ThreatsList do
   require Logger
 
   @moduledoc """
-  This component renders a list of threats for a given system or for the organization.
+  This component renders a list of threats for a given component or for the organization.
   It also provides a button to create a new threat in a modal dialog.
   This component is designed to be used in different contexts,
-  e.g. to list and add threats for organisations, systems, and assets.
+  e.g. to list and add threats for organisations, components, and assets.
   """
 
   @impl true
@@ -77,7 +77,7 @@ defmodule ThreatShieldWeb.ThreatLive.ThreatsList do
             {threat.name}
           </:col>
           <:col :let={threat}>
-            {system_label(threat)}
+            {component_label(threat)}
           </:col>
           <:col :let={threat}>
             {asset_label(threat)}
@@ -103,7 +103,7 @@ defmodule ThreatShieldWeb.ThreatLive.ThreatsList do
           action={:new_threat}
           title={dgettext("threats", "New Threat")}
           scope={@scope}
-          system_options={systems_of_organisaton(@scope.organisation)}
+          component_options={components_of_organisation(@scope.organisation)}
           asset_options={assets_of_organisaton(@scope.organisation)}
           threat={prepare_threat(@scope)}
           patch={@origin}
@@ -197,8 +197,8 @@ defmodule ThreatShieldWeb.ThreatLive.ThreatsList do
   defp load_and_filter_threats(socket, %{scope: %Scope{user: user, organisation: org} = scope}) do
     threats =
       case scope do
-        %Scope{system: %System{} = system} ->
-          Threats.find_by_system(user, system)
+        %Scope{component: %Component{} = component} ->
+          Threats.find_by_component(user, component)
 
         _ ->
           Threats.list_threats(user, org)
@@ -208,24 +208,24 @@ defmodule ThreatShieldWeb.ThreatLive.ThreatsList do
     |> assign(threats: threats)
   end
 
-  defp systems_of_organisaton(%Organisation{} = organisation) do
-    Organisation.list_system_options(organisation)
+  defp components_of_organisation(%Organisation{} = organisation) do
+    Organisation.list_component_options(organisation)
   end
 
   defp assets_of_organisaton(%Organisation{} = organisation) do
     Organisation.list_asset_options(organisation)
   end
 
-  defp prepare_threat(%{asset: %Asset{} = asset, system: %System{} = system}) do
-    %Threat{asset: asset, asset_id: asset.id, system: system, system_id: system.id}
+  defp prepare_threat(%{asset: %Asset{} = asset, component: %Component{} = component}) do
+    %Threat{asset: asset, asset_id: asset.id, component: component, component_id: component.id}
   end
 
   defp prepare_threat(%{asset: %Asset{} = asset}) do
     %Threat{asset: asset, asset_id: asset.id}
   end
 
-  defp prepare_threat(%{system: %System{} = system}) do
-    %Threat{system: system, system_id: system.id}
+  defp prepare_threat(%{component: %Component{} = component}) do
+    %Threat{component: component, component_id: component.id}
   end
 
   defp prepare_threat(_other), do: %Threat{}

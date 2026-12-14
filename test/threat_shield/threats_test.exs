@@ -6,7 +6,7 @@ defmodule ThreatShield.ThreatsTest do
   alias ThreatShield.AccountsFixtures
   alias ThreatShield.AssetsFixtures
   alias ThreatShield.MembersFixtures
-  alias ThreatShield.Systems
+  alias ThreatShield.Components
   alias ThreatShield.Threats
   alias ThreatShield.Threats.Threat
 
@@ -32,9 +32,9 @@ defmodule ThreatShield.ThreatsTest do
       user = AccountsFixtures.user_fixture()
       organisation = OrganisationsFixtures.organisation_fixture(user)
 
-      {:ok, system} =
-        Systems.create_system(user, organisation, %{
-          name: "some system",
+      {:ok, component} =
+        Components.create_component(user, organisation, %{
+          name: "some component",
           description: "some description",
           attributes: %{}
         })
@@ -42,25 +42,25 @@ defmodule ThreatShield.ThreatsTest do
       asset = AssetsFixtures.asset_fixture(user, organisation)
       organisation = ThreatShield.Organisations.get_organisation!(user, organisation.id)
 
-      %{user: user, organisation: organisation, system: system, asset: asset}
+      %{user: user, organisation: organisation, component: component, asset: asset}
     end
 
-    test "creates a threat for the organisation, the system, and the asset of the scope",
-         %{user: user, organisation: organisation, system: system, asset: asset} do
-      assert {:ok, %Threat{system_id: nil, asset_id: nil}} =
+    test "creates a threat for the organisation, the component, and the asset of the scope",
+         %{user: user, organisation: organisation, component: component, asset: asset} do
+      assert {:ok, %Threat{component_id: nil, asset_id: nil}} =
                Threats.add_threat_with_name_and_description(
                  Scope.for(user, organisation),
                  "a name",
                  "a description"
                )
 
-      scope = Scope.for(user, organisation, system: system, asset: asset)
+      scope = Scope.for(user, organisation, component: component, asset: asset)
 
       assert {:ok, %Threat{name: "a name", description: "a description"} = threat} =
                Threats.add_threat_with_name_and_description(scope, "a name", "a description")
 
       assert threat.organisation_id == organisation.id
-      assert threat.system_id == system.id
+      assert threat.component_id == component.id
       assert threat.asset_id == asset.id
     end
 
@@ -132,7 +132,7 @@ defmodule ThreatShield.ThreatsTest do
       assert Repo.get!(Threat, threat.id).asset_id == nil
     end
 
-    test "a system of another organisation is rejected, also for a member of both organisations",
+    test "a component of another organisation is rejected, also for a member of both organisations",
          %{
            user: user,
            organisation: organisation,
@@ -140,9 +140,9 @@ defmodule ThreatShield.ThreatsTest do
            other_user: other_user,
            other_organisation: other_organisation
          } do
-      {:ok, foreign_system} =
-        Systems.create_system(other_user, other_organisation, %{
-          name: "some system",
+      {:ok, foreign_component} =
+        Components.create_component(other_user, other_organisation, %{
+          name: "some component",
           description: "some description",
           attributes: %{}
         })
@@ -153,15 +153,15 @@ defmodule ThreatShield.ThreatsTest do
         Threats.create_threat(
           user,
           organisation,
-          Map.put(@valid_attrs, :system_id, foreign_system.id)
+          Map.put(@valid_attrs, :component_id, foreign_component.id)
         )
       end
 
       assert_raise Ecto.NoResultsError, fn ->
-        Threats.update_threat(user, threat, %{system_id: foreign_system.id})
+        Threats.update_threat(user, threat, %{component_id: foreign_component.id})
       end
 
-      assert Repo.get!(Threat, threat.id).system_id == nil
+      assert Repo.get!(Threat, threat.id).component_id == nil
     end
   end
 end

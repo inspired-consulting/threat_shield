@@ -186,7 +186,7 @@ defmodule ThreatShieldWeb.McpTest do
       assert length(tools) == 13
 
       filters = Enum.find(tools, &(&1["name"] == "list_entities"))["inputSchema"]["properties"]
-      assert filters["system_id"]["description"] == "Filter, only for: asset, threat"
+      assert filters["component_id"]["description"] == "Filter, only for: asset, threat"
       assert filters["status"]["description"] =~ "risk (identified, assessed"
 
       for tool <- tools do
@@ -220,8 +220,8 @@ defmodule ThreatShieldWeb.McpTest do
 
     test "create, update, list, and read all kinds of entities", %{secret: secret} do
       for {kind, parent_field, parent} <- [
-            {"system", nil, nil},
-            {"asset", "system_id", "system"},
+            {"component", nil, nil},
+            {"asset", "component_id", "component"},
             {"threat", "asset_id", "asset"},
             {"risk", "threat_id", "threat"},
             {"mitigation", "risk_id", "risk"}
@@ -266,8 +266,8 @@ defmodule ThreatShieldWeb.McpTest do
     test "explain wrong arguments", %{secret: secret} do
       for {tool, arguments, expected} <- [
             {"list_entities", %{}, "Missing arguments: kind"},
-            {"list_entities", %{kind: "user"}, "The kind must be one of: system, asset"},
-            {"list_entities", %{kind: "system", asset_id: 1}, "Unknown parameter: asset_id"},
+            {"list_entities", %{kind: "user"}, "The kind must be one of: component, asset"},
+            {"list_entities", %{kind: "component", asset_id: 1}, "Unknown parameter: asset_id"},
             {"list_entities", %{kind: "risk", status: "x"}, "The value of status is not valid"},
             {"list_entities", %{kind: "asset", page_size: 500}, "page_size must be a number"},
             {"create_asset", %{name: "New"}, "Missing arguments: description"},
@@ -282,7 +282,7 @@ defmodule ThreatShieldWeb.McpTest do
         assert text =~ expected
       end
 
-      assert {:ok, _} = call(secret, "list_entities", %{kind: "asset", system_id: nil})
+      assert {:ok, _} = call(secret, "list_entities", %{kind: "asset", component_id: nil})
     end
   end
 end

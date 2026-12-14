@@ -10,7 +10,7 @@ defmodule ThreatShieldWeb.Helpers do
 
   alias ThreatShield.Risks.Risk
   alias ThreatShield.Threats.Threat
-  alias ThreatShield.Systems.System
+  alias ThreatShield.Components.Component
   alias ThreatShield.Assets.Asset
 
   alias ThreatShield.Scope
@@ -24,7 +24,7 @@ defmodule ThreatShieldWeb.Helpers do
       %{
         "organisations" => :organisations,
         "assets" => :assets,
-        "systems" => :systems,
+        "components" => :components,
         "threats" => :threats,
         "risks" => :risks,
         "mitigations" => :mitigations,
@@ -47,9 +47,9 @@ defmodule ThreatShieldWeb.Helpers do
   end
 
   def get_path_prefix(assigns) do
-    case assigns[:system] do
+    case assigns[:component] do
       nil -> "/organisations/#{assigns.organisation.id}"
-      system -> "/organisations/#{assigns.organisation.id}/systems/#{system.id}"
+      component -> "/organisations/#{assigns.organisation.id}/components/#{component.id}"
     end
   end
 
@@ -90,12 +90,12 @@ defmodule ThreatShieldWeb.Helpers do
   def link_to(%Risk{id: risk_id, threat: %Threat{id: threat_id} = threat}, %Organisation{
         id: org_id
       }) do
-    case {threat.system_id, threat.asset_id} do
+    case {threat.component_id, threat.asset_id} do
       {nil, nil} ->
         ~p"/organisations/#{org_id}/threats/#{threat_id}/risks/#{risk_id}"
 
-      {system_id, _} ->
-        ~p"/organisations/#{org_id}/systems/#{system_id}/threats/#{threat_id}/risks/#{risk_id}"
+      {component_id, _} ->
+        ~p"/organisations/#{org_id}/components/#{component_id}/threats/#{threat_id}/risks/#{risk_id}"
     end
   end
 
@@ -108,30 +108,30 @@ defmodule ThreatShieldWeb.Helpers do
   end
 
   def link_to(%Threat{id: threat_id, organisation_id: org_id} = threat) do
-    case {threat.system_id, threat.asset_id} do
+    case {threat.component_id, threat.asset_id} do
       {nil, nil} ->
         ~p"/organisations/#{org_id}/threats/#{threat_id}"
 
-      {system_id, nil} ->
-        ~p"/organisations/#{org_id}/systems/#{system_id}/threats/#{threat_id}"
+      {component_id, nil} ->
+        ~p"/organisations/#{org_id}/components/#{component_id}/threats/#{threat_id}"
 
       {nil, asset_id} ->
         ~p"/organisations/#{org_id}/assets/#{asset_id}/threats/#{threat_id}"
 
-      {system_id, asset_id} ->
-        ~p"/organisations/#{org_id}/systems/#{system_id}/assets/#{asset_id}/threats/#{threat_id}"
+      {component_id, asset_id} ->
+        ~p"/organisations/#{org_id}/components/#{component_id}/assets/#{asset_id}/threats/#{threat_id}"
     end
   end
 
   def link_to(%Asset{organisation_id: org_id} = asset) do
-    case asset.system_id do
+    case asset.component_id do
       nil -> ~p"/organisations/#{org_id}/assets/#{asset.id}"
-      system_id -> ~p"/organisations/#{org_id}/systems/#{system_id}/assets/#{asset.id}"
+      component_id -> ~p"/organisations/#{org_id}/components/#{component_id}/assets/#{asset.id}"
     end
   end
 
-  def link_to(%System{id: system_id, organisation_id: org_id}) do
-    ~p"/organisations/#{org_id}/systems/#{system_id}"
+  def link_to(%Component{id: component_id, organisation_id: org_id}) do
+    ~p"/organisations/#{org_id}/components/#{component_id}"
   end
 
   def link_to(%Organisation{id: org_id}) do

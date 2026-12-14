@@ -103,9 +103,9 @@ defmodule ThreatShield.Mitigations.Mitigation do
 
   def preload_full_threat(query) do
     query
-    |> join(:left, [threat: t], assoc(t, :system), as: :threat_system)
+    |> join(:left, [threat: t], assoc(t, :component), as: :threat_component)
     |> join(:left, [threat: t], assoc(t, :organisation), as: :threat_organisation)
-    |> preload([risk: r, threat: t, threat_system: s], risk: {r, threat: {t, system: s}})
+    |> preload([risk: r, threat: t, threat_component: s], risk: {r, threat: {t, component: s}})
     |> preload([risk: r, threat: t, threat_organisation: o],
       risk: {r, threat: {t, organisation: o}}
     )

@@ -11,12 +11,12 @@ defmodule ThreatShieldWeb.EntityFormLiveTest do
   alias ThreatShield.ThreatsFixtures
 
   alias ThreatShield.Repo
-  alias ThreatShield.Systems
+  alias ThreatShield.Components
   alias ThreatShield.Accounts.Organisation
   alias ThreatShield.Assets.Asset
   alias ThreatShield.Mitigations.Mitigation
   alias ThreatShield.Risks.Risk
-  alias ThreatShield.Systems.System
+  alias ThreatShield.Components.Component
   alias ThreatShield.Threats.Threat
 
   setup :register_and_log_in_user
@@ -24,8 +24,8 @@ defmodule ThreatShieldWeb.EntityFormLiveTest do
   setup %{user: user} do
     organisation = OrganisationsFixtures.organisation_fixture(user)
 
-    {:ok, system} =
-      Systems.create_system(user, organisation, %{
+    {:ok, component} =
+      Components.create_component(user, organisation, %{
         name: "Web shop",
         description: "Sells products",
         attributes: %{}
@@ -36,7 +36,7 @@ defmodule ThreatShieldWeb.EntityFormLiveTest do
 
     %{
       organisation: organisation,
-      system: system,
+      component: component,
       threat: threat,
       risk: risk,
       org_path: ~p"/organisations/#{organisation.id}"
@@ -55,14 +55,14 @@ defmodule ThreatShieldWeb.EntityFormLiveTest do
     assert Repo.get_by!(Organisation, name: "New org")
   end
 
-  test "creates a system from the systems list",
+  test "creates a component from the components list",
        %{conn: conn, organisation: organisation, org_path: org_path} do
     {:ok, view, _html} = live(conn, org_path)
 
-    view |> element(~s([phx-click="open-create-system-modal"])) |> render_click()
+    view |> element(~s([phx-click="open-create-component-modal"])) |> render_click()
 
     view
-    |> form("#system-form", system: %{name: "Back office", description: "Internal"})
+    |> form("#component-form", component: %{name: "Back office", description: "Internal"})
     |> render_submit()
 
     assert_patch(view, org_path)
@@ -71,8 +71,10 @@ defmodule ThreatShieldWeb.EntityFormLiveTest do
     assert html =~ "Back office"
     assert html =~ "Web shop"
 
-    assert %System{description: "Internal"} = system = Repo.get_by!(System, name: "Back office")
-    assert system.organisation_id == organisation.id
+    assert %Component{description: "Internal"} =
+             component = Repo.get_by!(Component, name: "Back office")
+
+    assert component.organisation_id == organisation.id
   end
 
   test "creates an asset from the assets list",
@@ -135,18 +137,18 @@ defmodule ThreatShieldWeb.EntityFormLiveTest do
     assert risk.threat_id == threat.id
   end
 
-  test "shows validation errors for a duplicate system name and a long threat name",
+  test "shows validation errors for a duplicate component name and a long threat name",
        %{conn: conn, org_path: org_path} do
     {:ok, view, _html} = live(conn, org_path)
-    view |> element(~s([phx-click="open-create-system-modal"])) |> render_click()
+    view |> element(~s([phx-click="open-create-component-modal"])) |> render_click()
 
     html =
       view
-      |> form("#system-form", system: %{name: "Web shop", description: "Another one"})
+      |> form("#component-form", component: %{name: "Web shop", description: "Another one"})
       |> render_submit()
 
     assert html =~ "is already used by another system of this organisation"
-    assert Repo.aggregate(System, :count) == 1
+    assert Repo.aggregate(Component, :count) == 1
 
     {:ok, view, _html} = live(conn, org_path)
     switch_tab(view, "threats")
@@ -164,21 +166,21 @@ defmodule ThreatShieldWeb.EntityFormLiveTest do
   test "shows errors only for fields that the user has changed or submitted",
        %{conn: conn, org_path: org_path} do
     {:ok, view, _html} = live(conn, org_path)
-    view |> element(~s([phx-click="open-create-system-modal"])) |> render_click()
+    view |> element(~s([phx-click="open-create-component-modal"])) |> render_click()
 
     # The browser marks fields that the user has not changed yet with "_unused_".
     html =
       view
-      |> element("#system-form")
+      |> element("#component-form")
       |> render_change(%{
-        "system" => %{"name" => "", "description" => "", "_unused_description" => ""}
+        "component" => %{"name" => "", "description" => "", "_unused_description" => ""}
       })
 
     assert count_blank_errors(html) == 1
 
     html =
       view
-      |> form("#system-form", system: %{name: "", description: ""})
+      |> form("#component-form", component: %{name: "", description: ""})
       |> render_submit()
 
     assert count_blank_errors(html) == 2

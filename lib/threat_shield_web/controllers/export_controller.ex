@@ -12,7 +12,7 @@ defmodule ThreatShieldWeb.ExportController do
     risks = ThreatShield.Risks.get_all_risks(user, org_id)
     mitigations = ThreatShield.Mitigations.get_all_mitigations(user, org_id)
 
-    case ExcelExporter.export(org.systems, org.threats, org.assets, risks, mitigations) do
+    case ExcelExporter.export(org.components, org.threats, org.assets, risks, mitigations) do
       {:ok, content} ->
         send_download(conn, {:binary, content},
           filename: "ThreatModel_#{org.name}.xlsx",

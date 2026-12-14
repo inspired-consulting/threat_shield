@@ -14,10 +14,10 @@ defmodule ThreatShieldWeb.ApiTest do
   import ThreatShield.ThreatsFixtures
 
   alias ThreatShield.Repo
-  alias ThreatShield.Systems
+  alias ThreatShield.Components
   alias ThreatShieldWeb.Api.OpenApi
 
-  @kinds ~w(systems assets threats risks mitigations)
+  @kinds ~w(components assets threats risks mitigations)
 
   # `user` is a member of both organisations, the token is for the first one.
   setup do
@@ -34,14 +34,16 @@ defmodule ThreatShieldWeb.ApiTest do
   end
 
   defp entities(user, organisation) do
-    {:ok, system} = Systems.create_system(user, organisation, %{name: "S", description: "D"})
-    asset = asset_fixture(user, organisation, %{system_id: system.id})
-    threat = threat_fixture(user, organisation, %{system_id: system.id, asset_id: asset.id})
+    {:ok, component} =
+      Components.create_component(user, organisation, %{name: "S", description: "D"})
+
+    asset = asset_fixture(user, organisation, %{component_id: component.id})
+    threat = threat_fixture(user, organisation, %{component_id: component.id, asset_id: asset.id})
     risk = risk_fixture(user, threat.id)
     mitigation = mitigation_fixture(user, risk)
 
     %{
-      "systems" => system.id,
+      "components" => component.id,
       "assets" => asset.id,
       "threats" => threat.id,
       "risks" => risk.id,
@@ -154,9 +156,9 @@ defmodule ThreatShieldWeb.ApiTest do
       total = fn path -> json_response(request(secret, :get, path), 200)["total"] end
 
       assert total.("/assets") == 2
-      assert total.("/assets?system_id=#{ids["systems"]}") == 1
-      assert total.("/assets?system_id=#{foreign_ids["systems"]}") == 0
-      assert total.("/threats?asset_id=#{ids["assets"]}&system_id=#{ids["systems"]}") == 1
+      assert total.("/assets?component_id=#{ids["components"]}") == 1
+      assert total.("/assets?component_id=#{foreign_ids["components"]}") == 0
+      assert total.("/threats?asset_id=#{ids["assets"]}&component_id=#{ids["components"]}") == 1
       assert total.("/risks?status=accepted&threat_id=#{ids["threats"]}") == 1
       assert total.("/mitigations?risk_id=#{ids["risks"]}&status=open") == 1
     end
@@ -166,8 +168,8 @@ defmodule ThreatShieldWeb.ApiTest do
             "/assets?page=0",
             "/assets?page_size=101",
             "/assets?page[]=1",
-            "/assets?system_id=x",
-            "/assets?systemid=1",
+            "/assets?component_id=x",
+            "/assets?componentid=1",
             "/risks?status=unknown"
           ] do
         assert %{"code" => "bad_request"} = error(request(secret, :get, path), 400)
@@ -242,8 +244,8 @@ defmodule ThreatShieldWeb.ApiTest do
       foreign_ids: foreign_ids
     } do
       for {kind, field, target} <- [
-            {"assets", "system_id", "systems"},
-            {"threats", "system_id", "systems"},
+            {"assets", "component_id", "components"},
+            {"threats", "component_id", "components"},
             {"threats", "asset_id", "assets"},
             {"risks", "threat_id", "threats"},
             {"mitigations", "risk_id", "risks"}
@@ -278,12 +280,15 @@ defmodule ThreatShieldWeb.ApiTest do
 
     test "null clears a reference", %{secret: secret, ids: ids} do
       conn = request(secret, :patch, "/threats/#{ids["threats"]}", %{asset_id: nil})
-      assert %{"asset_id" => nil, "system_id" => system_id} = json_response(conn, 200)["data"]
-      assert system_id == ids["systems"]
+
+      assert %{"asset_id" => nil, "component_id" => component_id} =
+               json_response(conn, 200)["data"]
+
+      assert component_id == ids["components"]
     end
 
-    test "attributes of a system", %{secret: secret, ids: ids} do
-      path = "/systems/#{ids["systems"]}"
+    test "attributes of a component", %{secret: secret, ids: ids} do
+      path = "/components/#{ids["components"]}"
 
       conn = request(secret, :patch, path, %{attributes: %{"Database" => "MySQL"}})
       assert json_response(conn, 200)["data"]["attributes"] == %{"Database" => "MySQL"}
@@ -294,8 +299,8 @@ defmodule ThreatShieldWeb.ApiTest do
       end
     end
 
-    test "a system name that exists already", %{secret: secret} do
-      conn = request(secret, :post, "/systems", %{name: "S", description: "D"})
+    test "a component name that exists already", %{secret: secret} do
+      conn = request(secret, :post, "/components", %{name: "S", description: "D"})
       assert error(conn, 422)["fields"]["name"]
     end
 
@@ -385,7 +390,7 @@ defmodule ThreatShieldWeb.ApiTest do
     test "has the fields of the responses", %{secret: secret, ids: ids} do
       schemas = OpenApi.document().components.schemas
 
-      for {kind, schema} <- Enum.zip(@kinds, ~w(System Asset Threat Risk Mitigation)) do
+      for {kind, schema} <- Enum.zip(@kinds, ~w(Component Asset Threat Risk Mitigation)) do
         conn = request(secret, :get, "/#{kind}/#{ids[kind]}")
         data = json_response(conn, 200)["data"]
         assert field_names(data) == field_names(schemas[schema].properties)

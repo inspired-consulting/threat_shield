@@ -18,7 +18,7 @@
   <:attribute>
     <div>
       <.label>{dgettext("threats", "System")}</.label>
-      <p>{system_label(@threat)}</p>
+      <p>{component_label(@threat)}</p>
     </div>
     <div>
       <.label>{dgettext("threats", "Asset")}</.label>
@@ -41,7 +41,7 @@
       action={@live_action}
       scope={@scope}
       threat={@threat}
-      system_options={assigns[:system_options]}
+      component_options={assigns[:component_options]}
       asset_options={assigns[:asset_options]}
       patch={@origin}
     />

@@ -7,11 +7,11 @@ defmodule ThreatShieldWeb.AssetLive.AssetDetails do
   import ThreatShieldWeb.ScopeUrlBinding
 
   import ThreatShield.Accounts.Organisation,
-    only: [list_system_options: 1, list_asset_options: 1]
+    only: [list_component_options: 1, list_asset_options: 1]
 
   import ThreatShieldWeb.Helpers, only: [add_breadcrumbs: 2, get_path_prefix: 1]
 
-  import ThreatShieldWeb.Labels, only: [system_label: 1]
+  import ThreatShieldWeb.Labels, only: [component_label: 1]
 
   @impl true
   def mount(%{"asset_id" => asset_id} = params, _session, socket) do
@@ -26,8 +26,8 @@ defmodule ThreatShieldWeb.AssetLive.AssetDetails do
     |> assign(asset: asset)
     |> assign(threats: threats)
     |> assign(organisation: asset.organisation)
-    |> assign(system: asset.system)
-    |> assign(system_options: list_system_options(asset.organisation))
+    |> assign(component: asset.component)
+    |> assign(component_options: list_component_options(asset.organisation))
     |> assign(asset_options: list_asset_options(asset.organisation))
     |> assign(origin: asset_scope_to_url(scope))
     |> ok()
@@ -70,7 +70,7 @@ defmodule ThreatShieldWeb.AssetLive.AssetDetails do
     socket
     |> assign(asset: asset)
     |> assign(organisation: asset.organisation)
-    |> assign(system: asset.system)
+    |> assign(component: asset.component)
     |> assign(page_title: "Show Asset")
     |> noreply()
   end

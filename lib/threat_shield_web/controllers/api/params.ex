@@ -95,7 +95,7 @@ defmodule ThreatShieldWeb.Api.Params do
   end
 
   @doc """
-  Loads an entity that the body refers to with an id, for example with `"system_id"`.
+  Loads an entity that the body refers to with an id, for example with `"component_id"`.
   Returns `{:ok, nil}` if the body has no such id.
   """
   def fetch_reference(%Scope{} = scope, body, field, fetch_fun) do

@@ -1,9 +1,9 @@
-defmodule ThreatShield.SystemsTest do
+defmodule ThreatShield.ComponentsTest do
   use ExUnit.Case
   use ThreatShield.DataCase
 
-  alias ThreatShield.Systems
-  alias ThreatShield.Systems.System
+  alias ThreatShield.Components
+  alias ThreatShield.Components.Component
   alias ThreatShield.AccountsFixtures
   alias ThreatShield.AssetsFixtures
   alias ThreatShield.OrganisationsFixtures
@@ -13,40 +13,41 @@ defmodule ThreatShield.SystemsTest do
   alias ThreatShield.Risks.Risk
   alias ThreatShield.Threats.Threat
 
-  describe "systems" do
-    test "create_system/3 with valid data creates a system" do
+  describe "components" do
+    test "create_component/3 with valid data creates a component" do
       user = AccountsFixtures.user_fixture()
       organisation = OrganisationsFixtures.organisation_fixture(user)
       valid_attrs = %{name: "some name", description: "some description"}
 
-      assert {:ok, %System{} = system} = Systems.create_system(user, organisation, valid_attrs)
+      assert {:ok, %Component{} = component} =
+               Components.create_component(user, organisation, valid_attrs)
 
-      assert system.attributes == %{}
-      assert Repo.get!(System, system.id).attributes == %{}
-      assert System.describe(system) =~ "some name"
+      assert component.attributes == %{}
+      assert Repo.get!(Component, component.id).attributes == %{}
+      assert Component.describe(component) =~ "some name"
     end
 
-    test "delete_sys_by_id!/2 deletes the assets and threats of the system" do
+    test "delete_component_by_id!/2 deletes the assets and threats of the component" do
       user = AccountsFixtures.user_fixture()
       organisation = OrganisationsFixtures.organisation_fixture(user)
 
-      {:ok, system} =
-        Systems.create_system(user, organisation, %{name: "a system", description: "d"})
+      {:ok, component} =
+        Components.create_component(user, organisation, %{name: "a component", description: "d"})
 
-      asset = AssetsFixtures.asset_fixture(user, organisation, %{system_id: system.id})
+      asset = AssetsFixtures.asset_fixture(user, organisation, %{component_id: component.id})
 
       threat =
         ThreatsFixtures.threat_fixture(user, organisation, %{
-          system_id: system.id,
+          component_id: component.id,
           asset_id: asset.id
         })
 
       risk = RisksFixtures.risk_fixture(user, threat.id)
       other_threat = ThreatsFixtures.threat_fixture(user, organisation, %{name: "other"})
 
-      assert {1, _} = Systems.delete_sys_by_id!(user, system.id)
+      assert {1, _} = Components.delete_component_by_id!(user, component.id)
 
-      refute Repo.get(System, system.id)
+      refute Repo.get(Component, component.id)
       refute Repo.get(Asset, asset.id)
       refute Repo.get(Threat, threat.id)
       refute Repo.get(Risk, risk.id)

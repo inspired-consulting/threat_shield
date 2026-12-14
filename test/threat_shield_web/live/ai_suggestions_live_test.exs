@@ -15,7 +15,7 @@ defmodule ThreatShieldWeb.AiSuggestionsLiveTest do
   alias ThreatShield.ThreatsFixtures
 
   alias ThreatShield.Repo
-  alias ThreatShield.Systems
+  alias ThreatShield.Components
   alias ThreatShield.Accounts.Organisation
   alias ThreatShield.Assets.Asset
   alias ThreatShield.Mitigations.Mitigation
@@ -29,24 +29,24 @@ defmodule ThreatShieldWeb.AiSuggestionsLiveTest do
   setup %{user: user} do
     organisation = OrganisationsFixtures.organisation_fixture(user)
 
-    {:ok, system} =
-      Systems.create_system(user, organisation, %{
+    {:ok, component} =
+      Components.create_component(user, organisation, %{
         name: "Web shop",
         description: "Sells products",
         attributes: %{}
       })
 
-    asset = AssetsFixtures.asset_fixture(user, organisation, %{system_id: system.id})
+    asset = AssetsFixtures.asset_fixture(user, organisation, %{component_id: component.id})
 
     threat =
       ThreatsFixtures.threat_fixture(user, organisation, %{
-        system_id: system.id,
+        component_id: component.id,
         asset_id: asset.id
       })
 
     risk = RisksFixtures.risk_fixture(user, threat.id)
 
-    %{organisation: organisation, system: system, asset: asset, threat: threat, risk: risk}
+    %{organisation: organisation, component: component, asset: asset, threat: threat, risk: risk}
   end
 
   # Requests suggestions, waits for the dialog, and applies the first suggestion.
@@ -73,22 +73,24 @@ defmodule ThreatShieldWeb.AiSuggestionsLiveTest do
     assert html =~ "Suggestion 1"
     refute html =~ "Suggestion 2"
 
-    assert %Threat{description: "Description 1", system_id: nil, asset_id: nil} =
+    assert %Threat{description: "Description 1", component_id: nil, asset_id: nil} =
              threat = Repo.get_by!(Threat, name: "Suggestion 1")
 
     assert threat.organisation_id == organisation.id
     refute Repo.get_by(Threat, name: "Suggestion 2")
   end
 
-  test "threats for a system", %{conn: conn, organisation: organisation, system: system} do
-    {:ok, view, _html} = live(conn, ~p"/organisations/#{organisation.id}/systems/#{system.id}")
+  test "threats for a component", %{conn: conn, organisation: organisation, component: component} do
+    {:ok, view, _html} =
+      live(conn, ~p"/organisations/#{organisation.id}/components/#{component.id}")
+
     switch_tab(view, "threats")
 
     assert suggest_and_apply(view, "threats") =~ "Suggestion 1"
 
     threat = Repo.get_by!(Threat, name: "Suggestion 1")
     assert threat.organisation_id == organisation.id
-    assert threat.system_id == system.id
+    assert threat.component_id == component.id
     assert threat.asset_id == nil
   end
 
@@ -100,30 +102,32 @@ defmodule ThreatShieldWeb.AiSuggestionsLiveTest do
     threat = Repo.get_by!(Threat, name: "Suggestion 1")
     assert threat.organisation_id == organisation.id
     assert threat.asset_id == asset.id
-    assert threat.system_id == nil
+    assert threat.component_id == nil
   end
 
-  test "assets for an organisation and for a system",
-       %{conn: conn, organisation: organisation, system: system} do
+  test "assets for an organisation and for a component",
+       %{conn: conn, organisation: organisation, component: component} do
     {:ok, view, _html} = live(conn, ~p"/organisations/#{organisation.id}")
     switch_tab(view, "assets")
 
     assert suggest_and_apply(view, "assets") =~ "Suggestion 1"
 
-    assert %Asset{description: "Description 1", system_id: nil} =
+    assert %Asset{description: "Description 1", component_id: nil} =
              asset = Repo.get_by!(Asset, name: "Suggestion 1")
 
     assert asset.organisation_id == organisation.id
     Repo.delete!(asset)
 
-    {:ok, view, _html} = live(conn, ~p"/organisations/#{organisation.id}/systems/#{system.id}")
+    {:ok, view, _html} =
+      live(conn, ~p"/organisations/#{organisation.id}/components/#{component.id}")
+
     switch_tab(view, "assets")
 
     assert suggest_and_apply(view, "assets") =~ "Suggestion 1"
 
     asset = Repo.get_by!(Asset, name: "Suggestion 1")
     assert asset.organisation_id == organisation.id
-    assert asset.system_id == system.id
+    assert asset.component_id == component.id
   end
 
   test "risks for a threat", %{conn: conn, organisation: organisation, threat: threat} do
@@ -220,7 +224,7 @@ defmodule ThreatShieldWeb.AiSuggestionsLiveTest do
     assert html =~ "e.g. financial services, health care"
 
     {:ok, view, _html} = live(conn, ~p"/organisations/#{organisation.id}")
-    html = view |> element(~s([phx-click="open-create-system-modal"])) |> render_click()
+    html = view |> element(~s([phx-click="open-create-component-modal"])) |> render_click()
     assert html =~ "e.g. PostgreSQL, MySQL"
 
     refute_received {:open_ai_request, _}

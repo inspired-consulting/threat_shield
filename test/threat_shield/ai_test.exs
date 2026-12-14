@@ -10,7 +10,7 @@ defmodule ThreatShield.AITest do
 
   alias ThreatShield.AI
   alias ThreatShield.Scope
-  alias ThreatShield.{Assets, Organisations, Risks, Systems, Threats}
+  alias ThreatShield.{Assets, Organisations, Risks, Components, Threats}
   alias ThreatShield.Assets.Asset
   alias ThreatShield.Mitigations.Mitigation
   alias ThreatShield.Risks.Risk
@@ -23,8 +23,8 @@ defmodule ThreatShield.AITest do
     user = AccountsFixtures.user_fixture()
     organisation = OrganisationsFixtures.organisation_fixture(user, %{name: "ACME"})
 
-    {:ok, system} =
-      Systems.create_system(user, organisation, %{
+    {:ok, component} =
+      Components.create_component(user, organisation, %{
         name: "Web shop",
         description: "Sells products",
         attributes: %{"Database" => "Postgres"}
@@ -33,13 +33,13 @@ defmodule ThreatShield.AITest do
     asset =
       AssetsFixtures.asset_fixture(user, organisation, %{
         name: "Customer data",
-        system_id: system.id
+        component_id: component.id
       })
 
     threat =
       ThreatsFixtures.threat_fixture(user, organisation, %{
         name: "Data theft",
-        system_id: system.id,
+        component_id: component.id,
         asset_id: asset.id
       })
 
@@ -49,7 +49,7 @@ defmodule ThreatShield.AITest do
     %{
       user: user,
       organisation: organisation,
-      system: system,
+      component: component,
       asset: asset,
       threat: threat,
       risk: risk
@@ -162,11 +162,16 @@ defmodule ThreatShield.AITest do
              "Please suggest five additional assets that are different from the existing ones.\n"
   end
 
-  test "suggest_assets/1 for a system", %{user: user, organisation: organisation, system: system} do
+  test "suggest_assets/1 for a component", %{
+    user: user,
+    organisation: organisation,
+    component: component
+  } do
     organisation = Organisations.get_organisation!(user, organisation.id)
-    system = Systems.get_system!(user, system.id)
+    component = Components.get_component!(user, component.id)
 
-    assert [%Asset{}, %Asset{}] = AI.suggest_assets(Scope.for(user, organisation, system: system))
+    assert [%Asset{}, %Asset{}] =
+             AI.suggest_assets(Scope.for(user, organisation, component: component))
 
     {_system_prompt, user_prompt} = prompts()
 
@@ -175,10 +180,10 @@ defmodule ThreatShield.AITest do
     assert user_prompt =~ ~s(The assets should be specific to the system "Web shop".)
   end
 
-  test "suggest_threats/1 for an organisation, a system, and an asset",
-       %{user: user, organisation: organisation, system: system, asset: asset} do
+  test "suggest_threats/1 for an organisation, a component, and an asset",
+       %{user: user, organisation: organisation, component: component, asset: asset} do
     organisation = Organisations.get_organisation!(user, organisation.id)
-    system = Systems.get_system!(user, system.id)
+    component = Components.get_component!(user, component.id)
     asset = Assets.get_asset!(user, asset.id)
 
     assert [%Threat{name: "Suggestion 1"}, %Threat{}] =
@@ -190,7 +195,7 @@ defmodule ThreatShield.AITest do
     refute user_prompt =~ "should be specific"
 
     assert [%Threat{}, %Threat{}] =
-             AI.suggest_threats(Scope.for(user, organisation, system: system))
+             AI.suggest_threats(Scope.for(user, organisation, component: component))
 
     {_system_prompt, user_prompt} = prompts()
     assert user_prompt =~ "The threats should be specific to the system 'Web shop'"
@@ -202,7 +207,7 @@ defmodule ThreatShield.AITest do
     assert user_prompt =~ "The threats should be specific to the asset 'Customer data'"
 
     assert [%Threat{}, %Threat{}] =
-             AI.suggest_threats(Scope.for(user, organisation, system: system, asset: asset))
+             AI.suggest_threats(Scope.for(user, organisation, component: component, asset: asset))
 
     {_system_prompt, user_prompt} = prompts()
     assert user_prompt =~ "'Web shop'  and the asset 'Customer data'"
