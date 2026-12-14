@@ -72,13 +72,11 @@ if config_env() == :prod do
     secret_key_base: secret_key_base
 
   # OPENAI
-  config :openai,
+  config :threat_shield, ThreatShield.OpenAIClient,
     # find it at https://platform.openai.com/account/api-keys
     api_key: System.get_env("OPENAI_API_KEY"),
     # find it at https://platform.openai.com/account/org-settings under "Organization ID"
-    organization_key: System.get_env("OPENAI_ORGANIZATION_KEY"),
-    # optional, passed to [HTTPoison.Request](https://hexdocs.pm/httpoison/HTTPoison.Request.html) options
-    http_options: [recv_timeout: 30_000]
+    organization_key: System.get_env("OPENAI_ORGANIZATION_KEY")
 
   # Configuring the mailer
   config :threat_shield, ThreatShield.Mailer,
@@ -86,6 +84,4 @@ if config_env() == :prod do
     api_key: System.get_env("MAILGUN_API_KEY"),
     domain: System.get_env("MAILGUN_DOMAIN"),
     base_url: "https://api.eu.mailgun.net/v3"
-
-  config :swoosh, :api_client, Swoosh.ApiClient.Hackney
 end

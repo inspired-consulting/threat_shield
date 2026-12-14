@@ -46,8 +46,8 @@ defmodule ThreatShield.Quotas.QuotaManager do
 
   defp start_time(quota_type) when is_atom(quota_type) do
     case quota_type do
-      :ai_requests_per_month -> Timex.shift(Timex.now(), months: -1)
-      _ -> Timex.beginning_of_day(Timex.now())
+      :ai_requests_per_month -> DateTime.shift(DateTime.utc_now(), month: -1)
+      _ -> DateTime.new!(Date.utc_today(), ~T[00:00:00.000000])
     end
   end
 
