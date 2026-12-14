@@ -17,12 +17,11 @@ defmodule ThreatShieldWeb.Endpoint do
 
   # Serve at "/" the static files from "priv/static" directory.
   #
-  # You should set gzip to true if you are running phx.digest
-  # when deploying your static files in production.
+  # In production, phx.digest creates the compressed files.
   plug Plug.Static,
     at: "/",
     from: :threat_shield,
-    gzip: false,
+    gzip: not code_reloading?,
     only: ThreatShieldWeb.static_paths()
 
   # Code reloading can be explicitly enabled under the

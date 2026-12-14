@@ -332,10 +332,39 @@ defmodule ThreatShieldWeb.ApiTest do
     assert Repo.get!(ThreatShield.Assets.Asset, ids["assets"])
   end
 
+  describe "the documentation page" do
+    test "is public and allows scripts and requests only for the own server" do
+      conn = get(build_conn(), "/api/docs")
+      html = html_response(conn, 200)
+
+      assert html =~ ~s(data-url="/api/v1/openapi.json")
+      assert html =~ ~s(src="/assets/api_docs.js")
+
+      assert [policy] = get_resp_header(conn, "content-security-policy")
+      directives = String.split(policy, "; ")
+      assert "default-src 'none'" in directives
+      assert "script-src 'self'" in directives
+      assert "connect-src 'self'" in directives
+    end
+  end
+
   describe "the OpenAPI description" do
     test "is public" do
       response = json_response(get(build_conn(), "/api/v1/openapi.json"), 200)
       assert response["openapi"] == "3.1.0"
+    end
+
+    test "groups all operations by defined tags" do
+      document = OpenApi.document()
+
+      used =
+        for {_path, item} <- document.paths,
+            {method, operation} when method != :parameters <- item,
+            tag <- operation.tags,
+            uniq: true,
+            do: tag
+
+      assert Enum.sort(used) == document.tags |> Enum.map(& &1.name) |> Enum.sort()
     end
 
     test "has the paths of the router" do

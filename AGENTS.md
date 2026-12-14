@@ -19,8 +19,9 @@ assess **risks**, and plan **mitigations**. An OpenAI-backed assistant suggests 
 - **OpenAI** via a small HTTP client (`lib/threat_shield/open_ai_client.ex`); the model is
   `gpt-3.5-turbo`, see `lib/threat_shield/ai.ex`.
 - Assets: **esbuild** + **tailwind**, run through Mix. JS dependencies (`chart.js`,
-  `@popperjs/core`) come from `assets/package.json` and need `npm install` in `assets/`
-  (Node.js 20, see `.tool-versions`). `choices.js` is listed there but not used.
+  `@popperjs/core`, and `@scalar/api-reference` for the page `/api/docs`) come from
+  `assets/package.json` and need `npm install` in `assets/` (Node.js 20, see
+  `.tool-versions`). `choices.js` is listed there but not used.
 - Other: `bcrypt_elixir` (auth), `ex_rated` (rate limiting), `gettext` (i18n),
   `elixlsx` (Excel export), `swoosh` (mail), `finch` (HTTP client for OpenAI and mail),
   `logger_json`.
