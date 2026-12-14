@@ -2,9 +2,10 @@
 
 **Status:** in progress. Last updated 2026-12-14.
 
-The upgrade is done in three pull requests, deployed one after the other. Each step was
-tried in a copy of the repository on 2026-12-14, and all 199 tests passed. The trial did
-not cover the app in a browser, the Docker build, or production.
+The upgrade is done in three pull requests, deployed one after the other. Step 1 (Elixir,
+OTP, and minor updates) is built; the steps below are open. Both were tried in a copy of
+the repository on 2026-12-14, and all 199 tests passed. The trial did not cover the app in
+a browser or production.
 
 | | Before | Target |
 |---|---|---|
@@ -14,13 +15,6 @@ not cover the app in a browser, the Docker build, or production.
 | phoenix_html | 3.3.4 | 4.4.0 |
 
 Elixir 1.21 is only a release candidate and is not used.
-
-## Step 1: Elixir, OTP, and minor updates
-
-- Set the new versions in `.tool-versions`, `Dockerfile`, `Dockerfile.tests`,
-  `.github/workflows/test.yml`, `README.md`, and `AGENTS.md`.
-- Run `mix deps.update --all` within the current version limits. This includes
-  Phoenix 1.7.26 with its security fixes.
 
 ## Step 2: LiveView 1.2 and phoenix_html 4
 

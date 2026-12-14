@@ -12,7 +12,7 @@ assess **risks**, and plan **mitigations**. An OpenAI-backed assistant suggests 
 
 ## Tech stack
 
-- **Elixir** 1.20.4 / **OTP** 29.1.1 (see `.tool-versions`; CI and the `Dockerfile` pin the
+- **Elixir** 1.20.5 / **OTP** 29.2 (see `.tool-versions`; CI and the `Dockerfile` pin the
   same versions). `mix.exs` requires Elixir `~> 1.20`.
 - **Phoenix** `~> 1.7` with **LiveView** `~> 0.20` — the UI is almost entirely LiveView.
 - **Ecto** + **Postgrex** over **PostgreSQL**.
