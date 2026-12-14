@@ -50,14 +50,6 @@ Microsoft Entra ID, so that users can log in with their Microsoft 365 account.
 Open points: how an external identity maps to an existing user and to an organisation
 membership, and whether an organisation can require this login for its members.
 
-## Component hierarchy for systems
-
-A system is a flat entry below an organisation. Allow a hierarchy, for example a system
-that consists of sub-systems, which contain services.
-
-Open points: the number of levels and their names, and how assets and threats relate to
-a component and to its parent system.
-
 ## Upgrade PostgreSQL in production
 
 Production runs PostgreSQL 15.18 (Cloud SQL instance `threatshield-db`, checked on
