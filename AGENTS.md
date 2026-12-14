@@ -189,9 +189,6 @@ the rules are defined in `docs/README.md` — read it before adding or changing 
   context), and in `test/threat_shield_web/live/`: `entity_form_live_test.exs` (forms),
   `entity_menu_live_test.exs` (rights in the UI), `ai_suggestions_live_test.exs` (async
   flow with `render_async`).
-- The test output shows `Ecto.ConstraintError` lines from a background task. They come
-  from a known defect (`quota_usages.user_id` references the wrong table) and are not
-  caused by your change.
 
 ## CI/CD
 
