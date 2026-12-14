@@ -4,6 +4,7 @@ defmodule ThreatShieldWeb.Api.OpenApi do
   """
 
   alias ThreatShield.Accounts.Organisation
+  alias ThreatShield.Keys
   alias ThreatShield.Mitigations.Mitigation
   alias ThreatShield.Risks.Risk
   alias ThreatShield.Components.Component
@@ -94,7 +95,10 @@ defmodule ThreatShieldWeb.Api.OpenApi do
 
     list =
       operation(name, "list#{name}s", "List the #{path}", 200, page(name))
-      |> Map.put(:parameters, page_parameters ++ filters(name))
+      |> Map.put(
+        :parameters,
+        page_parameters ++ [query("key", %{type: "string"}) | filters(name)]
+      )
 
     create =
       operation(name, "create#{name}", "Create: #{name}", 201, entity(name))
@@ -193,6 +197,14 @@ defmodule ThreatShieldWeb.Api.OpenApi do
   defp writable(name) do
     Map.merge(
       %{
+        "key" =>
+          optional("string",
+            maxLength: Keys.max_length(),
+            pattern: "^[A-Za-z][A-Za-z0-9-]*$",
+            description:
+              "Readable key such as R-01, unique for this kind of entity. It is stored in upper " <>
+                "case and cannot be changed once it is set."
+          ),
         "name" => %{type: "string", maxLength: 60},
         "description" => %{type: "string", maxLength: 4000}
       },

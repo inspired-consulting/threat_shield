@@ -2,6 +2,8 @@ defmodule ThreatShield.Risks.Risk do
   use Ecto.Schema
   import Ecto.Changeset
 
+  alias ThreatShield.Accounts.Organisation
+  alias ThreatShield.Keys
   alias ThreatShield.Threats.Threat
   alias ThreatShield.Mitigations.Mitigation
 
@@ -16,6 +18,7 @@ defmodule ThreatShield.Risks.Risk do
   """
 
   schema "risks" do
+    field :key, :string
     field :name, :string
     field :description, :string
     field :estimated_cost, :integer
@@ -31,6 +34,7 @@ defmodule ThreatShield.Risks.Risk do
       ],
       default: :identified
 
+    belongs_to :organisation, Organisation
     belongs_to :threat, Threat
 
     has_many :mitigations, Mitigation
@@ -38,12 +42,13 @@ defmodule ThreatShield.Risks.Risk do
     timestamps()
   end
 
-  @fields ~w(name description estimated_cost probability severity status)a
+  @fields ~w(key name description estimated_cost probability severity status)a
 
   @doc false
   def changeset(risk, attrs) do
     risk
     |> cast(attrs, @fields)
+    |> Keys.validate()
     |> validate_required([:name, :description])
     |> validate_length(:name, max: 60)
     |> validate_length(:description, max: 4000)

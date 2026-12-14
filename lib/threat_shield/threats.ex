@@ -5,6 +5,7 @@ defmodule ThreatShield.Threats do
 
   import Ecto.Query, warn: false
 
+  alias ThreatShield.Keys
   alias ThreatShield.Page
   alias ThreatShield.Repo
   alias ThreatShield.Scope
@@ -93,10 +94,14 @@ defmodule ThreatShield.Threats do
     |> Repo.aggregate(:count, :id)
   end
 
+  @doc """
+  Creates a threat. With the option `auto_key: true`, it gets the next key if it has none.
+  """
   def create_threat(
         %User{id: user_id},
         %Organisation{id: org_id} = organisation,
-        attrs \\ %{}
+        attrs \\ %{},
+        opts \\ []
       ) do
     changeset =
       %Threat{organisation: organisation}
@@ -109,37 +114,38 @@ defmodule ThreatShield.Threats do
 
       check_related_entities_in_threat_changeset(changeset, org_id)
 
-      Repo.insert_or_rollback(changeset)
+      Keys.insert_or_rollback(changeset, org_id, opts)
     end)
   end
 
   @doc """
-  Creates a threat with the given name and description for the scope: for its
+  Creates a threat with the given name and description, and the next key, for the scope: for its
   organisation and, if the scope has them, for its component and its asset.
   """
   def add_threat_with_name_and_description(%Scope{} = scope, name, description) do
-    create_threat(scope.user, scope.organisation, %{
+    attrs = %{
       name: name,
       description: description,
       component_id: scope.component && scope.component.id,
       asset_id: scope.asset && scope.asset.id
-    })
+    }
+
+    create_threat(scope.user, scope.organisation, attrs, auto_key: true)
   end
 
   def update_threat(%User{id: user_id}, %Threat{id: threat_id} = threat, attrs) do
-    changeset =
-      threat
-      |> Threat.changeset(attrs)
-
     Repo.transaction(fn ->
-      %Threat{organisation_id: org_id} =
+      %Threat{organisation_id: org_id, key: key} =
         Threat.get(threat_id)
         |> Threat.for_user(user_id, :edit_threat)
         |> Repo.one!()
 
+      # The given threat can be older than a key that somebody else has set.
+      changeset = Threat.changeset(%Threat{threat | key: key}, attrs)
+
       check_related_entities_in_threat_changeset(changeset, org_id)
 
-      Repo.update_or_rollback(changeset)
+      Keys.update_or_rollback(changeset)
     end)
   end
 

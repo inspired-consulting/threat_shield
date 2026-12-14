@@ -29,6 +29,7 @@ defmodule ThreatShieldWeb.AssetLive.AssetForm do
         phx-change="validate"
         phx-submit="save"
       >
+        <.key_input field={@form[:key]} entity={@asset} suggestion={@suggested_key} />
         <.input field={@form[:name]} type="text" label="Name" required />
         <.input field={@form[:description]} type="textarea" label="Description" required />
         <.input
@@ -69,11 +70,11 @@ defmodule ThreatShieldWeb.AssetLive.AssetForm do
 
   @impl true
   def update(%{asset: asset} = assigns, socket) do
-    changeset = Assets.change_asset(asset)
+    %Scope{user: user, organisation: organisation} = assigns.scope
 
     socket
     |> assign(assigns)
-    |> assign_form(changeset)
+    |> assign_form_with_key(user, organisation.id, asset, &Assets.change_asset/2)
     |> ok()
   end
 

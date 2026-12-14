@@ -30,6 +30,7 @@ defmodule ThreatShieldWeb.ThreatLive.ThreatForm do
         phx-change="validate"
         phx-submit="save"
       >
+        <.key_input field={@form[:key]} entity={@threat} suggestion={@suggested_key} />
         <.input field={@form[:name]} type="text" label={dgettext("threats", "Name")} required />
         <.input
           field={@form[:description]}
@@ -63,11 +64,11 @@ defmodule ThreatShieldWeb.ThreatLive.ThreatForm do
 
   @impl true
   def update(%{threat: threat} = assigns, socket) do
-    changeset = Threats.change_threat(threat)
+    %Scope{user: user, organisation: organisation} = assigns.scope
 
     socket
     |> assign(assigns)
-    |> assign_form(changeset)
+    |> assign_form_with_key(user, organisation.id, threat, &Threats.change_threat/2)
     |> ok()
   end
 

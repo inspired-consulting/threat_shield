@@ -22,13 +22,17 @@ defmodule ThreatShieldWeb.Api.Entities do
   def kinds(), do: @kinds
 
   @doc """
-  The allowed filters of `list/3`: the name, and `:id` or the list of allowed values.
+  The allowed filters of `list/3`: the name, and `:id`, `:key`, or the list of allowed values.
   """
-  def filters(:component), do: []
-  def filters(:asset), do: [component_id: :id]
-  def filters(:threat), do: [component_id: :id, asset_id: :id]
-  def filters(:risk), do: [threat_id: :id, status: Ecto.Enum.values(Risk, :status)]
-  def filters(:mitigation), do: [risk_id: :id, status: Ecto.Enum.values(Mitigation, :status)]
+  def filters(kind), do: [{:key, :key} | special_filters(kind)]
+
+  defp special_filters(:component), do: []
+  defp special_filters(:asset), do: [component_id: :id]
+  defp special_filters(:threat), do: [component_id: :id, asset_id: :id]
+  defp special_filters(:risk), do: [threat_id: :id, status: Ecto.Enum.values(Risk, :status)]
+
+  defp special_filters(:mitigation),
+    do: [risk_id: :id, status: Ecto.Enum.values(Mitigation, :status)]
 
   @doc """
   The right that is needed to create or update an entity.

@@ -337,6 +337,42 @@ defmodule ThreatShieldWeb.ApiTest do
     assert Repo.get!(ThreatShield.Assets.Asset, ids["assets"])
   end
 
+  describe "keys" do
+    test "are set once, returned, and used as a filter", %{secret: secret, ids: ids} do
+      for kind <- @kinds do
+        path = "/#{kind}/#{ids[kind]}"
+        assert json_response(request(secret, :get, path), 200)["data"]["key"] == nil
+        assert json_response(request(secret, :get, "/#{kind}?key=X-1"), 200)["total"] == 0
+
+        conn = request(secret, :patch, path, %{key: "x-1"})
+        assert json_response(conn, 200)["data"]["key"] == "X-1"
+
+        conn = request(secret, :get, "/#{kind}?key=x-1")
+        assert %{"total" => 1, "data" => [entity]} = json_response(conn, 200)
+        assert entity["id"] == ids[kind]
+
+        # a client can send back what it has read
+        assert json_response(request(secret, :patch, path, entity), 200)
+
+        for key <- ["X-2", nil] do
+          response = json_response(request(secret, :patch, path, %{key: key}), 422)
+          assert response["error"]["fields"] == %{"key" => ["cannot be changed"]}
+        end
+      end
+    end
+
+    test "are accepted for new entities, but only once", %{secret: secret} do
+      body = %{name: "New", description: "Text", key: "a-5"}
+      assert json_response(request(secret, :post, "/assets", body), 201)["data"]["key"] == "A-5"
+
+      response = json_response(request(secret, :post, "/assets", body), 422)
+      assert response["error"]["fields"] == %{"key" => ["is already used"]}
+
+      response = json_response(request(secret, :post, "/assets", %{body | key: 5}), 422)
+      assert response["error"]["fields"] == %{"key" => ["is invalid"]}
+    end
+  end
+
   describe "the documentation page" do
     test "is public and allows scripts and requests only for the own server" do
       conn = get(build_conn(), "/api/docs")

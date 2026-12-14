@@ -5,6 +5,7 @@ defmodule ThreatShield.Components do
 
   import Ecto.Query, warn: false
   alias ThreatShield.Accounts.Organisation
+  alias ThreatShield.Keys
   alias ThreatShield.Page
   alias ThreatShield.Repo
   alias ThreatShield.Scope
@@ -61,7 +62,7 @@ defmodule ThreatShield.Components do
   end
 
   @doc """
-  Creates a component.
+  Creates a component. With the option `auto_key: true`, it gets the next key if it has none.
 
   ## Examples
 
@@ -72,7 +73,7 @@ defmodule ThreatShield.Components do
       {:error, %Ecto.Changeset{}}
 
   """
-  def create_component(%User{id: user_id}, %Organisation{id: org_id}, attrs \\ %{}) do
+  def create_component(%User{id: user_id}, %Organisation{id: org_id}, attrs \\ %{}, opts \\ []) do
     Repo.transaction(fn ->
       organisation =
         Organisation.get(org_id)
@@ -82,7 +83,7 @@ defmodule ThreatShield.Components do
       %Component{}
       |> Component.changeset(attrs)
       |> Ecto.Changeset.put_assoc(:organisation, organisation)
-      |> Repo.insert_or_rollback()
+      |> Keys.insert_or_rollback(org_id, opts)
     end)
   end
 
@@ -99,11 +100,13 @@ defmodule ThreatShield.Components do
 
   """
   def update_component(%User{id: user_id}, %Component{id: component_id}, attrs) do
-    Component.get(component_id)
-    |> Component.for_user(user_id, :edit_component)
-    |> Repo.one!()
-    |> Component.changeset(attrs)
-    |> Repo.update()
+    Repo.transaction(fn ->
+      Component.get(component_id)
+      |> Component.for_user(user_id, :edit_component)
+      |> Repo.one!()
+      |> Component.changeset(attrs)
+      |> Keys.update_or_rollback()
+    end)
   end
 
   def delete_component_by_id!(%User{id: user_id}, id) do

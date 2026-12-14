@@ -74,7 +74,7 @@ defmodule ThreatShieldWeb.ThreatLive.ThreatsList do
           row_click={fn threat -> JS.navigate(link_to(threat)) end}
         >
           <:col :let={threat}>
-            {threat.name}
+            <.entity_key entity={threat} /> {threat.name}
           </:col>
           <:col :let={threat}>
             {component_label(threat)}

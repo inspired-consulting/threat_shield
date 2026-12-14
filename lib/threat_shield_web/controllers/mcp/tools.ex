@@ -150,6 +150,9 @@ defmodule ThreatShieldWeb.Mcp.Tools do
     %{type: "integer", description: "Filter, only for: #{join(kinds)}"}
   end
 
+  defp filter_schema([{_filter, :key, _kind} | _]),
+    do: %{type: "string", description: "Filter: the readable key, for example R-01"}
+
   defp filter_schema(uses) do
     values = for {_filter, values, kind} <- uses, do: "#{kind} (#{join(values)})"
     %{type: "string", description: "Filter, only for: #{Enum.join(values, "; ")}"}

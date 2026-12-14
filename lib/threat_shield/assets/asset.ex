@@ -4,8 +4,10 @@ defmodule ThreatShield.Assets.Asset do
 
   alias ThreatShield.Components.Component
   alias ThreatShield.Accounts.Organisation
+  alias ThreatShield.Keys
 
   schema "assets" do
+    field :key, :string
     field :name, :string
     field :description, :string
     field :criticality_loss, :float
@@ -19,12 +21,13 @@ defmodule ThreatShield.Assets.Asset do
     timestamps()
   end
 
-  @fields ~w(name description component_id criticality_loss criticality_theft criticality_publication criticality_overall)a
+  @fields ~w(key name description component_id criticality_loss criticality_theft criticality_publication criticality_overall)a
 
   @doc false
   def changeset(asset, attrs) do
     asset
     |> cast(attrs, @fields)
+    |> Keys.validate()
     |> validate_required([:name, :description, :organisation])
     |> validate_length(:name, max: 60)
     |> validate_length(:description, max: 4000)

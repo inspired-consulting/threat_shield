@@ -50,7 +50,7 @@ defmodule ThreatShieldWeb.ComponentLive.ComponentsList do
           }
         >
           <:col :let={component}>
-            {component.name}
+            <.entity_key entity={component} /> {component.name}
             <p class="text-gray-500 text-xs font-normal">
               {component.threats |> Enum.count()}<span> Threats</span>
               <span>•</span>

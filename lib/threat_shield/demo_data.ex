@@ -258,28 +258,31 @@ defmodule ThreatShield.DemoData do
 
     components =
       Map.new(@components, fn {name, attrs} ->
-        {:ok, component} = Components.create_component(owner, organisation, attrs)
+        {:ok, component} = Components.create_component(owner, organisation, attrs, auto_key: true)
         {name, component.id}
       end)
 
     assets =
       Map.new(@assets, fn {name, {component, attrs}} ->
         attrs = Map.put(attrs, :component_id, components[component])
-        {:ok, asset} = Assets.create_asset(owner, organisation, attrs)
+        {:ok, asset} = Assets.create_asset(owner, organisation, attrs, auto_key: true)
         {name, asset.id}
       end)
 
     for {component, asset, attrs, risks} <- @threats do
       attrs = Map.merge(attrs, %{component_id: components[component], asset_id: assets[asset]})
-      {:ok, threat} = Threats.create_threat(owner, organisation, attrs)
+      {:ok, threat} = Threats.create_threat(owner, organisation, attrs, auto_key: true)
       create_risks(owner, threat, risks)
     end
   end
 
   defp create_risks(owner, threat, risks) do
     for {attrs, mitigations} <- risks do
-      {:ok, risk} = Risks.create_risk(owner, threat.id, attrs)
-      for attrs <- mitigations, do: {:ok, _} = Mitigations.create_mitigation(owner, risk, attrs)
+      {:ok, risk} = Risks.create_risk(owner, threat.id, attrs, auto_key: true)
+
+      for attrs <- mitigations do
+        {:ok, _} = Mitigations.create_mitigation(owner, risk, attrs, auto_key: true)
+      end
     end
   end
 end

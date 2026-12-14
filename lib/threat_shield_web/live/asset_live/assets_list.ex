@@ -70,7 +70,7 @@ defmodule ThreatShieldWeb.AssetLive.AssetsList do
           row_click={fn asset -> JS.navigate(link_to(asset)) end}
         >
           <:col :let={asset}>
-            {asset.name}
+            <.entity_key entity={asset} /> {asset.name}
             <p :if={is_list(asset.threats)} class="text-gray-500 text-xs font-normal">
               {asset.threats |> Enum.count()}<span> Threats</span>
             </p>

@@ -26,6 +26,7 @@ defmodule ThreatShieldWeb.ComponentLive.ComponentForm do
         phx-change="validate"
         phx-submit="save"
       >
+        <.key_input field={@form[:key]} entity={@component} suggestion={@suggested_key} />
         <.input field={@form[:name]} type="text" label="Name" />
         <.input field={@form[:description]} type="text" label="Description" />
         <em>
@@ -53,9 +54,6 @@ defmodule ThreatShieldWeb.ComponentLive.ComponentForm do
 
   @impl true
   def update(%{component: component} = assigns, socket) do
-    changeset =
-      Components.change_component(component)
-
     attribute_map =
       case component.attributes do
         nil -> Map.new()
@@ -64,7 +62,12 @@ defmodule ThreatShieldWeb.ComponentLive.ComponentForm do
 
     socket
     |> assign(assigns)
-    |> assign_form(changeset)
+    |> assign_form_with_key(
+      assigns.current_user,
+      assigns.organisation.id,
+      component,
+      &Components.change_component/2
+    )
     |> assign(:attribute_map, attribute_map)
     |> ok()
   end

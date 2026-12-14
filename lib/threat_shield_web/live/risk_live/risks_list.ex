@@ -60,7 +60,7 @@ defmodule ThreatShieldWeb.RiskLive.RisksList do
           row_click={fn risk -> JS.navigate(link_to(risk, @scope)) end}
         >
           <:col :let={risk}>
-            {risk.name}
+            <.entity_key entity={risk} /> {risk.name}
           </:col>
           <:col :let={risk}>
             <.risk_status_badge status={risk.status} />
@@ -133,7 +133,8 @@ defmodule ThreatShieldWeb.RiskLive.RisksList do
   end
 
   defp create_risk(%User{} = user, %Threat{} = threat, %{name: name, description: desc}) do
-    {:ok, risk} = Risks.create_risk(user, threat.id, %{name: name, description: desc})
+    attrs = %{name: name, description: desc}
+    {:ok, risk} = Risks.create_risk(user, threat.id, attrs, auto_key: true)
     risk
   end
 end

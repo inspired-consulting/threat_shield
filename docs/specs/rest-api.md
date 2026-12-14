@@ -51,13 +51,15 @@ client, also if the user is a member there.
 - One entity: `{"data": {...}}`.
 - A list: `{"data": [...], "page": 1, "page_size": 50, "total": 120}`, ordered by id. The
   parameters `page` and `page_size` (at most 100) select the page.
-- Filters: `component_id` for assets; `component_id` and `asset_id` for threats; `threat_id` and
-  `status` for risks; `risk_id` and `status` for mitigations. An unknown parameter is an error.
+- Filters: `key` for all entities; `component_id` for assets; `component_id` and `asset_id` for
+  threats; `threat_id` and `status` for risks; `risk_id` and `status` for mitigations. An unknown
+  parameter is an error.
 
 ## Writing
 
 - The body is a JSON object with the content type `application/json`.
 - `PATCH` changes only the given fields. `null` clears an optional field.
+- A `key` such as `R-01` is optional and can be set only once, see [Data model](data-model.md).
 - The `attributes` of a component are replaced as a whole. Only the defined names are allowed.
 - A risk needs a `threat_id` and a mitigation a `risk_id` when it is created. They cannot be
   changed later.

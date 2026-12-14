@@ -143,6 +143,39 @@ defmodule ThreatShieldWeb.TsComponents do
     """
   end
 
+  @doc """
+  The key of an entity, such as `R-01`, next to its name. Shows nothing without a key.
+  """
+  attr :entity, :map, required: true
+
+  def entity_key(assigns) do
+    ~H"""
+    <span
+      :if={@entity.key}
+      class="mr-1 px-1.5 py-0.5 rounded bg-gray-100 text-gray-600 text-xs font-mono whitespace-nowrap"
+    >{@entity.key}</span>
+    """
+  end
+
+  @doc """
+  The form field for the key of an entity. It is locked when the entity has a key.
+  """
+  attr :field, Phoenix.HTML.FormField, required: true
+  attr :entity, :map, required: true
+  attr :suggestion, :string, required: true
+
+  def key_input(assigns) do
+    ~H"""
+    <.input
+      field={@field}
+      type="text"
+      label={dgettext("common", "Key (cannot be changed later)")}
+      placeholder={@suggestion}
+      disabled={@entity.key != nil}
+    />
+    """
+  end
+
   # simple components
 
   attr :id, :any, default: nil

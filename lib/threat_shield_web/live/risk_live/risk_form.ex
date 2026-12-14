@@ -27,6 +27,7 @@ defmodule ThreatShieldWeb.RiskLive.RiskForm do
         phx-change="validate"
         phx-submit="save"
       >
+        <.key_input field={@form[:key]} entity={@risk} suggestion={@suggested_key} />
         <.input field={@form[:name]} type="text" label="Name" />
         <.input field={@form[:description]} type="text" label="Description" />
         <.input
@@ -66,12 +67,12 @@ defmodule ThreatShieldWeb.RiskLive.RiskForm do
 
   @impl true
   def update(%{risk: risk} = assigns, socket) do
-    changeset = Risks.change_risk(risk)
+    %{current_user: user, organisation: organisation} = assigns
 
-    {:ok,
-     socket
-     |> assign(assigns)
-     |> assign_form(changeset)}
+    socket
+    |> assign(assigns)
+    |> assign_form_with_key(user, organisation.id, risk, &Risks.change_risk/2)
+    |> ok()
   end
 
   @impl true
