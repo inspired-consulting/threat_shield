@@ -39,6 +39,19 @@ defmodule ThreatShieldWeb.Api.OpenApi do
     }
   end
 
+  @doc """
+  The schema of the fields that a client can set, without read-only fields. The MCP tools
+  use it for their arguments.
+  """
+  def input_schema(action, kind) when action in [:create, :update] do
+    name = kind |> to_string() |> String.capitalize()
+    suffix = if action == :create, do: "Create", else: "Update"
+    schema = Map.fetch!(schemas(), name <> suffix)
+
+    properties = Map.reject(schema.properties, fn {_, field} -> field[:readOnly] end)
+    Map.merge(schema, %{properties: properties, additionalProperties: false})
+  end
+
   defp paths() do
     for {name, path} <- @entities, into: %{"/organisation" => organisation_path()} do
       {"/" <> path, collection_path(name, path)}

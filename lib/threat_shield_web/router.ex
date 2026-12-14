@@ -2,6 +2,7 @@ defmodule ThreatShieldWeb.Router do
   use ThreatShieldWeb, :router
 
   import ThreatShieldWeb.Api.Auth
+  import ThreatShieldWeb.Mcp.McpController, only: [check_origin: 2]
   import ThreatShieldWeb.UserAuth
 
   pipeline :browser do
@@ -25,6 +26,14 @@ defmodule ThreatShieldWeb.Router do
     plug :require_json_object
   end
 
+  # The tools check the write access, because all MCP requests use POST.
+  pipeline :mcp do
+    plug :check_origin
+    plug :authenticate
+    plug :limit_requests
+    plug :require_json_object
+  end
+
   scope "/", ThreatShieldWeb do
     pipe_through :browser
 
@@ -44,20 +53,30 @@ defmodule ThreatShieldWeb.Router do
 
     get "/organisation", OrganisationController, :show
 
-    for {path, controller} <- [
-          {"/systems", SystemController},
-          {"/assets", AssetController},
-          {"/threats", ThreatController},
-          {"/risks", RiskController},
-          {"/mitigations", MitigationController}
+    for {path, kind} <- [
+          {"/systems", :system},
+          {"/assets", :asset},
+          {"/threats", :threat},
+          {"/risks", :risk},
+          {"/mitigations", :mitigation}
         ] do
-      get path, controller, :index
-      post path, controller, :create
-      get path <> "/:id", controller, :show
-      patch path <> "/:id", controller, :update
+      get path, EntityController, :index, assigns: %{kind: kind}
+      post path, EntityController, :create, assigns: %{kind: kind}
+      get path <> "/:id", EntityController, :show, assigns: %{kind: kind}
+      patch path <> "/:id", EntityController, :update, assigns: %{kind: kind}
     end
 
     match :*, "/*path", UnknownPathController, :show
+  end
+
+  ## MCP endpoint
+
+  scope "/api/mcp", ThreatShieldWeb.Mcp do
+    get "/", McpController, :method_not_allowed
+    delete "/", McpController, :method_not_allowed
+
+    pipe_through :mcp
+    post "/", McpController, :handle
   end
 
   # Enable LiveDashboard and Swoosh mailbox preview in development

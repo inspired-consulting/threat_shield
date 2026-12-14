@@ -7,6 +7,7 @@ defmodule ThreatShieldWeb.Api.EntityJSON do
   alias ThreatShield.Accounts.Organisation
   alias ThreatShield.Assets.Asset
   alias ThreatShield.Mitigations.Mitigation
+  alias ThreatShield.Page
   alias ThreatShield.Risks.Risk
   alias ThreatShield.Systems.System
   alias ThreatShield.Threats.Threat
@@ -38,6 +39,15 @@ defmodule ThreatShieldWeb.Api.EntityJSON do
         ~w(risk_id status issue_link is_implemented implementation_date implementation_notes
            verification_date verification_method verification_result)a
     )
+  end
+
+  def page(%Page{} = page) do
+    %{
+      data: Enum.map(page.entries, &data/1),
+      page: page.page,
+      page_size: page.page_size,
+      total: page.total
+    }
   end
 
   defp fields(entity, names) do
