@@ -57,20 +57,21 @@ defmodule ThreatShield.Assets do
   end
 
   def create_asset(
-        %User{id: user_id} = user,
+        %User{id: user_id},
         %Organisation{id: org_id} = organisation,
         attrs \\ %{}
       ) do
     changeset =
       %Asset{organisation: organisation}
       |> Asset.changeset(attrs)
+      |> update_overall_criticality()
 
     Repo.transaction(fn ->
-      check_related_system_in_asset_changeset(changeset, user)
-
       Organisation.get(org_id)
       |> Organisation.for_user(user_id, :create_asset)
       |> Repo.one!()
+
+      check_related_system_in_asset_changeset(changeset, org_id)
 
       Repo.insert_or_rollback(changeset)
       |> Repo.reload!()
@@ -78,17 +79,19 @@ defmodule ThreatShield.Assets do
     end)
   end
 
-  def update_asset(%User{id: user_id} = user, %Asset{id: asset_id} = asset, attrs) do
+  def update_asset(%User{id: user_id}, %Asset{id: asset_id} = asset, attrs) do
     changeset =
       asset
       |> Asset.changeset(attrs)
+      |> update_overall_criticality()
 
     Repo.transaction(fn ->
-      check_related_system_in_asset_changeset(changeset, user)
+      %Asset{organisation_id: org_id} =
+        Asset.get(asset_id)
+        |> Asset.for_user(user_id, :edit_asset)
+        |> Repo.one!()
 
-      Asset.get(asset_id)
-      |> Asset.for_user(user_id, :edit_asset)
-      |> Repo.one!()
+      check_related_system_in_asset_changeset(changeset, org_id)
 
       Repo.update_or_rollback(changeset)
       |> Repo.reload!()
@@ -96,15 +99,15 @@ defmodule ThreatShield.Assets do
     end)
   end
 
-  defp check_related_system_in_asset_changeset(%{changes: %{system_id: sys_id}}, user)
+  # An asset may only reference a system of its own organisation.
+  defp check_related_system_in_asset_changeset(%{changes: %{system_id: sys_id}}, org_id)
        when not is_nil(sys_id) do
     System.get(sys_id)
-    |> System.for_user(user.id)
+    |> System.for_organisation(org_id)
     |> Repo.one!()
   end
 
-  defp check_related_system_in_asset_changeset(_, _user) do
-  end
+  defp check_related_system_in_asset_changeset(_, _org_id), do: nil
 
   @doc """
   Creates an asset with the given name and description for the scope: for its
