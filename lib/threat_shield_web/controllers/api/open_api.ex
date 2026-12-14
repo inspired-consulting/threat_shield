@@ -1,0 +1,253 @@
+defmodule ThreatShieldWeb.Api.OpenApi do
+  @moduledoc """
+  The OpenAPI description of the REST API, served at `/api/v1/openapi.json`.
+  """
+
+  alias ThreatShield.Accounts.Organisation
+  alias ThreatShield.Mitigations.Mitigation
+  alias ThreatShield.Risks.Risk
+  alias ThreatShield.Systems.System
+
+  @entities [
+    {"System", "systems"},
+    {"Asset", "assets"},
+    {"Threat", "threats"},
+    {"Risk", "risks"},
+    {"Mitigation", "mitigations"}
+  ]
+
+  def document() do
+    %{
+      openapi: "3.1.0",
+      info: %{
+        title: "ThreatShield API",
+        version: "1",
+        description:
+          "Read, create, and update the threat model of one organisation. " <>
+            "A personal API token selects the organisation and gives the rights of its user."
+      },
+      servers: [%{url: ThreatShieldWeb.Endpoint.url() <> "/api/v1"}],
+      security: [%{token: []}],
+      paths: paths(),
+      components: %{
+        securitySchemes: %{token: %{type: "http", scheme: "bearer"}},
+        schemas: schemas(),
+        responses: %{
+          Error: %{description: "Error", content: content(ref("Error"))}
+        }
+      }
+    }
+  end
+
+  defp paths() do
+    for {name, path} <- @entities, into: %{"/organisation" => organisation_path()} do
+      {"/" <> path, collection_path(name, path)}
+    end
+    |> Map.merge(
+      for {name, path} <- @entities, into: %{} do
+        {"/#{path}/{id}", entity_path(name)}
+      end
+    )
+  end
+
+  defp organisation_path() do
+    %{get: operation("getOrganisation", "Read the organisation", 200, entity("Organisation"))}
+  end
+
+  defp collection_path(name, path) do
+    page_parameters = [
+      query("page", %{type: "integer", minimum: 1, default: 1}),
+      query("page_size", %{type: "integer", minimum: 1, maximum: 100, default: 50})
+    ]
+
+    list =
+      operation("list#{name}s", "List the #{path}", 200, page(name))
+      |> Map.put(:parameters, page_parameters ++ filters(name))
+
+    create =
+      operation("create#{name}", "Create: #{name}", 201, entity(name))
+      |> Map.put(:requestBody, body(ref(name <> "Create")))
+
+    %{get: list, post: create}
+  end
+
+  defp entity_path(name) do
+    %{
+      parameters: [%{name: "id", in: "path", required: true, schema: %{type: "integer"}}],
+      get: operation("get#{name}", "Read: #{name}", 200, entity(name)),
+      patch:
+        operation("update#{name}", "Update the given fields: #{name}", 200, entity(name))
+        |> Map.put(:requestBody, body(ref(name <> "Update")))
+    }
+  end
+
+  defp filters("Asset"), do: [id_filter("system_id")]
+  defp filters("Threat"), do: [id_filter("system_id"), id_filter("asset_id")]
+  defp filters("Risk"), do: [id_filter("threat_id"), query("status", status(Risk))]
+  defp filters("Mitigation"), do: [id_filter("risk_id"), query("status", status(Mitigation))]
+  defp filters(_name), do: []
+
+  defp operation(id, summary, status, schema) do
+    %{
+      operationId: id,
+      summary: summary,
+      responses: %{
+        to_string(status) => %{description: "Success", content: content(schema)},
+        "default" => %{"$ref": "#/components/responses/Error"}
+      }
+    }
+  end
+
+  defp schemas() do
+    for {name, _path} <- @entities, into: base_schemas() do
+      {name, object(Map.merge(read_only_fields(), Map.merge(parents(name), writable(name))))}
+    end
+    |> Map.merge(
+      for {name, _path} <- @entities, into: %{} do
+        parent_fields = parents(name)
+
+        {name <> "Create",
+         object(Map.merge(parent_fields, writable(name)))
+         |> Map.put(:required, ["name", "description" | Map.keys(parent_fields)])}
+      end
+    )
+    |> Map.merge(
+      for {name, _path} <- @entities, into: %{} do
+        {name <> "Update", object(writable(name))}
+      end
+    )
+  end
+
+  defp base_schemas() do
+    %{
+      "Organisation" =>
+        read_only_fields()
+        |> Map.merge(%{
+          "name" => %{type: "string"},
+          "location" => %{type: ["string", "null"]},
+          "attributes" => attributes(names(Organisation.attributes()), ["object", "null"])
+        })
+        |> object(),
+      "Error" =>
+        object(%{
+          "error" =>
+            object(%{
+              "code" => %{type: "string", examples: ["not_found"]},
+              "message" => %{type: "string"},
+              "fields" => %{
+                type: "object",
+                description: "The messages for each field that is not valid",
+                additionalProperties: %{type: "array", items: %{type: "string"}}
+              }
+            })
+        })
+    }
+  end
+
+  defp read_only_fields() do
+    %{
+      "id" => %{type: "integer", readOnly: true},
+      "created_at" => %{type: "string", format: "date-time", readOnly: true},
+      "updated_at" => %{type: "string", format: "date-time", readOnly: true}
+    }
+  end
+
+  # Required to create an entity, and cannot be changed later
+  defp parents("Risk"), do: %{"threat_id" => %{type: "integer"}}
+  defp parents("Mitigation"), do: %{"risk_id" => %{type: "integer"}}
+  defp parents(_name), do: %{}
+
+  defp writable(name) do
+    Map.merge(
+      %{
+        "name" => %{type: "string", maxLength: 60},
+        "description" => %{type: "string", maxLength: 4000}
+      },
+      fields(name)
+    )
+  end
+
+  defp fields("System"), do: %{"attributes" => attributes(names(System.attributes()))}
+
+  defp fields("Asset") do
+    %{
+      "system_id" => optional("integer"),
+      "criticality_loss" => scale(),
+      "criticality_theft" => scale(),
+      "criticality_publication" => scale(),
+      "criticality_overall" =>
+        Map.put(
+          scale(),
+          :description,
+          "At least the average of the other three values. A lower value is replaced."
+        )
+    }
+  end
+
+  defp fields("Threat"),
+    do: %{"system_id" => optional("integer"), "asset_id" => optional("integer")}
+
+  defp fields("Risk") do
+    %{
+      "status" => status(Risk),
+      "severity" => scale(),
+      "probability" =>
+        optional("number", minimum: 0, description: "Expected number of incidents per year"),
+      "estimated_cost" =>
+        optional("integer", minimum: 0, maximum: 2_147_483_647, description: "Cost per incident")
+    }
+  end
+
+  defp fields("Mitigation") do
+    text = optional("string", maxLength: 255)
+    date = optional("string", format: "date")
+
+    %{
+      "status" => status(Mitigation),
+      "issue_link" => text,
+      "is_implemented" => %{
+        type: "boolean",
+        readOnly: true,
+        description: "Calculated from the status"
+      },
+      "implementation_date" => date,
+      "implementation_notes" => text,
+      "verification_date" => date,
+      "verification_method" => text,
+      "verification_result" => text
+    }
+  end
+
+  defp attributes(names, type \\ "object") do
+    %{
+      type: type,
+      description: "Names and values. An update replaces all attributes.",
+      properties: Map.new(names, fn name -> {name, %{type: "string", maxLength: 500}} end)
+    }
+  end
+
+  defp names(attributes), do: Enum.map(attributes, & &1.name)
+
+  defp status(schema), do: %{type: "string", enum: Ecto.Enum.values(schema, :status)}
+  defp scale(), do: optional("number", minimum: 0, maximum: 5)
+  defp optional(type, opts \\ []), do: Map.merge(%{type: [type, "null"]}, Map.new(opts))
+
+  defp id_filter(name), do: query(name, %{type: "integer"})
+  defp query(name, schema), do: %{name: name, in: "query", required: false, schema: schema}
+
+  defp entity(name), do: object(%{"data" => ref(name)})
+
+  defp page(name) do
+    object(%{
+      "data" => %{type: "array", items: ref(name)},
+      "page" => %{type: "integer"},
+      "page_size" => %{type: "integer"},
+      "total" => %{type: "integer", description: "Number of entities on all pages"}
+    })
+  end
+
+  defp object(properties), do: %{type: "object", properties: properties}
+  defp body(schema), do: %{required: true, content: content(schema)}
+  defp content(schema), do: %{"application/json" => %{schema: schema}}
+  defp ref(name), do: %{"$ref": "#/components/schemas/#{name}"}
+end

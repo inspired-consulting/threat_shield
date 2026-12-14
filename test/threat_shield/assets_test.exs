@@ -35,5 +35,53 @@ defmodule ThreatShield.AssetsTest do
       refute Repo.get(Asset, asset.id)
       assert %Threat{asset_id: nil} = Repo.get(Threat, threat.id)
     end
+
+    test "a system of another organisation is rejected, also for a member of both organisations" do
+      user = AccountsFixtures.user_fixture()
+      organisation = OrganisationsFixtures.organisation_fixture(user)
+      other_organisation = OrganisationsFixtures.organisation_fixture(user)
+
+      {:ok, foreign_system} =
+        ThreatShield.Systems.create_system(user, other_organisation, %{
+          name: "some system",
+          description: "some description"
+        })
+
+      attrs = %{name: "some name", description: "text", system_id: foreign_system.id}
+
+      assert_raise Ecto.NoResultsError, fn ->
+        Assets.create_asset(user, organisation, attrs)
+      end
+
+      asset = AssetsFixtures.asset_fixture(user, organisation)
+
+      assert_raise Ecto.NoResultsError, fn ->
+        Assets.update_asset(user, Assets.get_asset!(user, asset.id), attrs)
+      end
+
+      assert Repo.get!(Asset, asset.id).system_id == nil
+    end
+
+    test "create and update calculate the overall criticality" do
+      user = AccountsFixtures.user_fixture()
+      organisation = OrganisationsFixtures.organisation_fixture(user)
+
+      asset =
+        AssetsFixtures.asset_fixture(user, organisation, %{
+          criticality_loss: 1,
+          criticality_theft: 2,
+          criticality_publication: 3
+        })
+
+      assert asset.criticality_overall == 2.0
+
+      asset = Assets.get_asset!(user, asset.id)
+      {:ok, asset} = Assets.update_asset(user, asset, %{criticality_loss: 4})
+      assert asset.criticality_overall == 3.0
+
+      asset = Assets.get_asset!(user, asset.id)
+      {:ok, asset} = Assets.update_asset(user, asset, %{criticality_overall: 5})
+      assert asset.criticality_overall == 5.0
+    end
   end
 end

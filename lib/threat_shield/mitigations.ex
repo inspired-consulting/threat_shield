@@ -6,7 +6,9 @@ defmodule ThreatShield.Mitigations do
   import Ecto.Query, warn: false
   alias ThreatShield.Accounts.{User, Organisation}
   alias ThreatShield.Risks.Risk
+  alias ThreatShield.Page
   alias ThreatShield.Repo
+  alias ThreatShield.Scope
 
   alias ThreatShield.Mitigations.Mitigation
 
@@ -39,6 +41,34 @@ defmodule ThreatShield.Mitigations do
     |> Mitigation.where_organisation(org_id)
     |> Mitigation.preload_risk()
     |> Repo.all()
+  end
+
+  @doc """
+  Returns one page of the mitigations of the organisation of the scope. `filters` is a keyword
+  list of fields and values.
+  """
+  def list_page(%Scope{} = scope, filters, page, page_size) do
+    scope
+    |> scope_query(Mitigation.from())
+    |> where(^filters)
+    |> Page.fetch(page, page_size)
+  end
+
+  @doc """
+  Returns `{:ok, mitigation}` if the mitigation belongs to the organisation of the scope, else
+  `{:error, :not_found}`.
+  """
+  def fetch_mitigation(%Scope{} = scope, id) do
+    case scope |> scope_query(Mitigation.get(id)) |> Repo.one() do
+      nil -> {:error, :not_found}
+      mitigation -> {:ok, mitigation}
+    end
+  end
+
+  defp scope_query(%Scope{user: user, organisation: organisation}, query) do
+    query
+    |> Mitigation.for_user(user.id)
+    |> Mitigation.where_organisation(organisation.id)
   end
 
   def count_all_mitigations(%Organisation{id: org_id}) do

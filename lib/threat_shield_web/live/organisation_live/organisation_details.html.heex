@@ -29,6 +29,11 @@
               {dgettext("organisation", "Members")}
             </.link>
           </li>
+          <li class="context-menu-item">
+            <.link navigate={~p"/organisations/#{@organisation}/api-tokens"}>
+              {dgettext("organisation", "API tokens")}
+            </.link>
+          </li>
           <.delete_menu_item
             :if={may?(@membership, :delete_organisation)}
             value={%{organisation_id: @organisation.id}}

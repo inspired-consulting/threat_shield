@@ -1,0 +1,77 @@
+# REST API
+
+Clients can read, create, and update the threat model of one organisation. The API does
+not delete entities. All paths start with `/api/v1`. The fields of each entity are
+described in the OpenAPI document at `/api/v1/openapi.json`, which is public.
+
+## Tokens
+
+See [ADR 0002](../adr/0002-personal-api-tokens.md) for the decision.
+
+- Every member creates tokens for an organisation on the page "API tokens", which is in the
+  menu of the organisation page. A user sees and revokes only their own tokens.
+- A token has a name, an access level (read only, or read and write), and a validity of 30,
+  90, or 365 days. The app shows the token once, after it is created.
+- A token is invalid when it is expired or revoked, or when the user leaves the organisation.
+  A password reset (forgotten password) revokes all tokens of the user. A password change in
+  the settings does not.
+
+```bash
+curl -H "Authorization: Bearer $TOKEN" https://app.threatshield.eu/api/v1/assets
+```
+
+## Paths
+
+| Path                                                          | Methods      |
+|---------------------------------------------------------------|--------------|
+| `/organisation`                                               | `GET`        |
+| `/systems`, `/assets`, `/threats`, `/risks`, `/mitigations`   | `GET`, `POST` |
+| The same paths with `/{id}`                                   | `GET`, `PATCH` |
+
+The token selects the organisation. An entity of another organisation does not exist for the
+client, also if the user is a member there.
+
+## Reading
+
+- One entity: `{"data": {...}}`.
+- A list: `{"data": [...], "page": 1, "page_size": 50, "total": 120}`, ordered by id. The
+  parameters `page` and `page_size` (at most 100) select the page.
+- Filters: `system_id` for assets; `system_id` and `asset_id` for threats; `threat_id` and
+  `status` for risks; `risk_id` and `status` for mitigations. An unknown parameter is an error.
+
+## Writing
+
+- The body is a JSON object with the content type `application/json`.
+- `PATCH` changes only the given fields. `null` clears an optional field.
+- The `attributes` of a system are replaced as a whole. Only the defined names are allowed.
+- A risk needs a `threat_id` and a mitigation a `risk_id` when it is created. They cannot be
+  changed later.
+- Read-only and unknown fields are ignored, so a client can send back an entity that it has read.
+- `criticality_overall` is at least the average of the other three values of an asset.
+
+## Errors
+
+`{"error": {"code": "not_found", "message": "..."}}`. With the status 422, `fields` lists the
+messages for each field.
+
+| Status | Reason                                                             |
+|--------|--------------------------------------------------------------------|
+| 400    | Wrong parameter, or the body is not a JSON object                  |
+| 401    | The token is missing or invalid                                    |
+| 403    | The role of the user or the token does not allow the change        |
+| 404    | The entity, the path, or the method does not exist                 |
+| 415    | The content type is not `application/json`                         |
+| 422    | Invalid fields, or a reference to an entity that does not exist    |
+| 429    | Too many requests. `Retry-After` gives the waiting time in seconds |
+
+The limit is 120 requests per minute and token (`:api_requests_per_minute` in
+`config/config.exs`). Each server instance counts on its own.
+
+## Design
+
+- `ThreatShield.ApiTokens` creates and checks the tokens. `ThreatShieldWeb.Api.Auth` holds the
+  plugs. They set the assign `:scope`, which the controllers pass to the contexts.
+- The contexts have `list_page/4` and `fetch_<entity>/2` for the API. Both take a `Scope` and
+  return only entities of its organisation.
+- `EntityJSON` defines the fields of the responses and `OpenApi` describes them. Tests compare
+  both, and the paths with the router.

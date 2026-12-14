@@ -19,6 +19,10 @@ defmodule ThreatShieldWeb.Breadcrumbs do
     :members => %{
       name: "Members",
       path: "members"
+    },
+    :api_tokens => %{
+      name: "API tokens",
+      path: "api-tokens"
     }
   }
 
@@ -123,6 +127,9 @@ defmodule ThreatShieldWeb.Breadcrumbs do
 
       :mitigations ->
         name(context[:mitigation])
+
+      :api_tokens ->
+        "API tokens"
 
       _ ->
         Logger.warning("Unknown breadcrumb chunk: #{inspect(chunk)}")

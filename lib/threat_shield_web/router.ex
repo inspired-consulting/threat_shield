@@ -1,6 +1,7 @@
 defmodule ThreatShieldWeb.Router do
   use ThreatShieldWeb, :router
 
+  import ThreatShieldWeb.Api.Auth
   import ThreatShieldWeb.UserAuth
 
   pipeline :browser do
@@ -17,16 +18,47 @@ defmodule ThreatShieldWeb.Router do
     plug :accepts, ["json"]
   end
 
+  pipeline :api_token do
+    plug :authenticate
+    plug :limit_requests
+    plug :check_write_access
+    plug :require_json_object
+  end
+
   scope "/", ThreatShieldWeb do
     pipe_through :browser
 
     get "/", WelcomeController, :home
   end
 
-  # Other scopes may use custom stacks.
-  # scope "/api", ThreatShieldWeb do
-  #   pipe_through :api
-  # end
+  ## REST API
+
+  scope "/api/v1", ThreatShieldWeb.Api do
+    pipe_through :api
+
+    get "/openapi.json", OpenApiController, :show
+  end
+
+  scope "/api/v1", ThreatShieldWeb.Api do
+    pipe_through [:api, :api_token]
+
+    get "/organisation", OrganisationController, :show
+
+    for {path, controller} <- [
+          {"/systems", SystemController},
+          {"/assets", AssetController},
+          {"/threats", ThreatController},
+          {"/risks", RiskController},
+          {"/mitigations", MitigationController}
+        ] do
+      get path, controller, :index
+      post path, controller, :create
+      get path <> "/:id", controller, :show
+      patch path <> "/:id", controller, :update
+    end
+
+    match :*, "/*path", UnknownPathController, :show
+  end
 
   # Enable LiveDashboard and Swoosh mailbox preview in development
   if Application.compile_env(:threat_shield, :dev_routes) do
@@ -82,6 +114,8 @@ defmodule ThreatShieldWeb.Router do
 
       live "/organisations/:org_id/members", MembersLive.Index, :index
       live "/organisations/:org_id/members/new", MembersLive.Index, :new_invite
+
+      live "/organisations/:org_id/api-tokens", ApiTokensLive.Index, :index
 
       live "/organisations/:org_id/risk-board", RiskLive.RiskBoard, :show
 

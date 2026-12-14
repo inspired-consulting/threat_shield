@@ -68,6 +68,7 @@ defmodule ThreatShield.Systems.System do
     |> validate_length(:name, max: 60)
     |> validate_length(:description, max: 4000)
     |> DynamicAttribute.validate_values(:attributes)
+    |> DynamicAttribute.validate_names(:attributes, @attributes)
     |> unique_constraint([:organisation_id, :name],
       error_key: :name,
       message: "is already used by another system of this organisation"

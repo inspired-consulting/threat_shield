@@ -5,7 +5,9 @@ defmodule ThreatShield.Systems do
 
   import Ecto.Query, warn: false
   alias ThreatShield.Accounts.Organisation
+  alias ThreatShield.Page
   alias ThreatShield.Repo
+  alias ThreatShield.Scope
 
   alias ThreatShield.Accounts.User
   alias ThreatShield.Systems.System
@@ -28,6 +30,34 @@ defmodule ThreatShield.Systems do
     |> System.with_assets()
     |> System.with_threats()
     |> Repo.all()
+  end
+
+  @doc """
+  Returns one page of the systems of the organisation of the scope. `filters` is a keyword
+  list of fields and values.
+  """
+  def list_page(%Scope{} = scope, filters, page, page_size) do
+    scope
+    |> scope_query(System.from())
+    |> where(^filters)
+    |> Page.fetch(page, page_size)
+  end
+
+  @doc """
+  Returns `{:ok, system}` if the system belongs to the organisation of the scope, else
+  `{:error, :not_found}`.
+  """
+  def fetch_system(%Scope{} = scope, id) do
+    case scope |> scope_query(System.get(id)) |> Repo.one() do
+      nil -> {:error, :not_found}
+      system -> {:ok, system}
+    end
+  end
+
+  defp scope_query(%Scope{user: user, organisation: organisation}, query) do
+    query
+    |> System.for_user(user.id)
+    |> System.for_organisation(organisation.id)
   end
 
   @doc """

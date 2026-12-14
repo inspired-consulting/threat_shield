@@ -85,6 +85,8 @@ config :phoenix, :json_library, Jason
 # stored in the database.
 config :threat_shield, :user_quotas, %{"ai_requests_per_month" => 300}
 
+config :threat_shield, :api_requests_per_minute, 120
+
 config :ex_rated,
   timeout: 24 * 60 * 60 * 1000,
   cleanup_rate: 60 * 60 * 1000,

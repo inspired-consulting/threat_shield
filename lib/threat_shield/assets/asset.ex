@@ -40,6 +40,10 @@ defmodule ThreatShield.Assets.Asset do
     )
   end
 
+  @doc """
+  The overall criticality is at least the average of the three single values. The user
+  can set a higher value.
+  """
   def calc_overall_criticality(%__MODULE__{
         criticality_loss: loss,
         criticality_theft: theft,
@@ -48,7 +52,7 @@ defmodule ThreatShield.Assets.Asset do
       }) do
     if not is_nil(loss) and not is_nil(theft) and not is_nil(publication) do
       calc = (loss + theft + publication) / 3
-      max(calc, overall)
+      max(calc, overall || 0.0)
     else
       overall
     end

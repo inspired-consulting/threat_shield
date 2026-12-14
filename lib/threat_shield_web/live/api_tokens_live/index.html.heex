@@ -1,0 +1,76 @@
+<section class="w-full bg-white pb-6 shadow-primary-200 shadow-sm">
+  <div class="ts-container">
+    <.header>
+      <.h1>{dgettext("api-tokens", "Your API tokens for")}</.h1>
+      <.h3>
+        <span class="text-gray-700 inline-block">
+          <Icons.organisation_icon class="w-5 h-5" />
+        </span>
+        {@organisation.name}
+      </.h3>
+    </.header>
+
+    <p class="help-text">
+      {dgettext(
+        "api-tokens",
+        "A token gives access to the REST API for this organisation, with your role. Other members cannot see your tokens."
+      )}
+      <.link href={~p"/api/v1/openapi.json"} class="underline">
+        {dgettext("api-tokens", "API description (OpenAPI)")}
+      </.link>
+    </p>
+
+    <div
+      :if={@new_secret}
+      id="new-api-token"
+      class="my-4 px-8 py-4 bg-primary-100 rounded-lg shadow"
+    >
+      <p class="font-semibold">
+        {dgettext("api-tokens", "Copy the new token now. It is not shown again.")}
+      </p>
+      <code class="break-all select-all">{@new_secret}</code>
+    </div>
+
+    <.table :if={@tokens != []} id="api-tokens" rows={@tokens}>
+      <:col :let={token} label="Name">{token.name}</:col>
+      <:col :let={token} label="Access">{access_label(token.read_only)}</:col>
+      <:col :let={token} label="Valid until">
+        {convert_date(token.expires_at)}
+        <span :if={expired?(token)}>({dgettext("api-tokens", "expired")})</span>
+      </:col>
+      <:col :let={token} label="Last used">
+        {if token.last_used_at, do: convert_date(token.last_used_at), else: "-"}
+      </:col>
+      <:col :let={token}>
+        <div class="text-right pr-4">
+          <.button_danger
+            phx-click="revoke"
+            phx-value-token_id={token.id}
+            data-confirm={"Do you really want to revoke the token #{token.name}?"}
+          >
+            {dgettext("common", "Revoke")}
+          </.button_danger>
+        </div>
+      </:col>
+    </.table>
+  </div>
+</section>
+
+<section class="ts-container my-8">
+  <.h3>{dgettext("api-tokens", "New token")}</.h3>
+  <.simple_form for={@form} id="api-token-form" phx-change="validate" phx-submit="save">
+    <.input field={@form[:name]} type="text" label="Name" required />
+    <.input field={@form[:read_only]} type="select" label="Access" options={access_options()} />
+    <.input
+      field={@form[:valid_days]}
+      type="select"
+      label="Valid for"
+      options={validity_options()}
+    />
+    <:actions>
+      <.button_primary phx-disable-with="Saving...">
+        {dgettext("api-tokens", "Create token")}
+      </.button_primary>
+    </:actions>
+  </.simple_form>
+</section>

@@ -1,0 +1,53 @@
+defmodule ThreatShieldWeb.Api.EntityJSON do
+  @moduledoc """
+  The JSON format of the entities. Keep it in line with `ThreatShieldWeb.Api.OpenApi`;
+  a test compares both.
+  """
+
+  alias ThreatShield.Accounts.Organisation
+  alias ThreatShield.Assets.Asset
+  alias ThreatShield.Mitigations.Mitigation
+  alias ThreatShield.Risks.Risk
+  alias ThreatShield.Systems.System
+  alias ThreatShield.Threats.Threat
+
+  @base ~w(id name description)a
+
+  def data(%Organisation{} = organisation),
+    do: fields(organisation, ~w(id name location attributes)a)
+
+  def data(%System{} = system), do: fields(system, @base ++ [:attributes])
+
+  def data(%Asset{} = asset) do
+    fields(
+      asset,
+      @base ++
+        ~w(system_id criticality_loss criticality_theft criticality_publication criticality_overall)a
+    )
+  end
+
+  def data(%Threat{} = threat), do: fields(threat, @base ++ ~w(system_id asset_id)a)
+
+  def data(%Risk{} = risk),
+    do: fields(risk, @base ++ ~w(threat_id status severity probability estimated_cost)a)
+
+  def data(%Mitigation{} = mitigation) do
+    fields(
+      mitigation,
+      @base ++
+        ~w(risk_id status issue_link is_implemented implementation_date implementation_notes
+           verification_date verification_method verification_result)a
+    )
+  end
+
+  defp fields(entity, names) do
+    entity
+    |> Map.take(names)
+    |> Map.put(:created_at, utc(entity.inserted_at))
+    |> Map.put(:updated_at, utc(entity.updated_at))
+  end
+
+  # The database columns have no time zone, the values are in UTC.
+  defp utc(%NaiveDateTime{} = time), do: DateTime.from_naive!(time, "Etc/UTC")
+  defp utc(%DateTime{} = time), do: time
+end

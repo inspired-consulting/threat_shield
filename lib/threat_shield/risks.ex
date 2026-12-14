@@ -4,7 +4,9 @@ defmodule ThreatShield.Risks do
   """
 
   import Ecto.Query, warn: false
+  alias ThreatShield.Page
   alias ThreatShield.Repo
+  alias ThreatShield.Scope
   alias ThreatShield.Accounts.User
 
   alias ThreatShield.Risks.Risk
@@ -27,6 +29,34 @@ defmodule ThreatShield.Risks do
     |> Risk.where_organisation(org_id)
     |> Risk.preload_threat()
     |> Repo.all()
+  end
+
+  @doc """
+  Returns one page of the risks of the organisation of the scope. `filters` is a keyword
+  list of fields and values.
+  """
+  def list_page(%Scope{} = scope, filters, page, page_size) do
+    scope
+    |> scope_query(Risk.all())
+    |> where(^filters)
+    |> Page.fetch(page, page_size)
+  end
+
+  @doc """
+  Returns `{:ok, risk}` if the risk belongs to the organisation of the scope, else
+  `{:error, :not_found}`.
+  """
+  def fetch_risk(%Scope{} = scope, id) do
+    case scope |> scope_query(Risk.get(id)) |> Repo.one() do
+      nil -> {:error, :not_found}
+      risk -> {:ok, risk}
+    end
+  end
+
+  defp scope_query(%Scope{user: user, organisation: organisation}, query) do
+    query
+    |> Risk.for_user(user.id)
+    |> Risk.where_organisation(organisation.id)
   end
 
   def create_risk(%User{id: user_id}, threat_id, attrs \\ %{}) do
