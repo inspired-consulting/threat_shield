@@ -7,7 +7,7 @@ defmodule ThreatShieldWeb.RiskLive.RiskBoard do
 
   import ThreatShield.Analytics.RiskAnalytics
   import ThreatShieldWeb.Helpers
-  import ThreatShieldWeb.Gettext
+  use Gettext, backend: ThreatShieldWeb.Gettext
   import ThreatShieldWeb.Icons
   import ThreatShieldWeb.InfoVis
 
