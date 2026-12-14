@@ -131,6 +131,15 @@ schema — security is in the query, not just the UI.
   `require_authenticated_user`, `platform_admin`, `current_user`.
 - `lib/threat_shield_web/user_auth.ex` — session auth + LiveView `on_mount` hooks.
 
+### REST API
+
+`/api/v1`, see `docs/specs/rest-api.md`. The controllers are in
+`lib/threat_shield_web/controllers/api/`. They take the `Scope` from the token
+(`ThreatShieldWeb.Api.Auth`) and load entities only with `list_page/4` and `fetch_<entity>/2`
+of the contexts. `get_<entity>!/2` is not enough, because it finds entities in all
+organisations of the user. When you add a field to an entity, add it to `EntityJSON` and
+`OpenApi`, too.
+
 ### AI integration
 
 `ThreatShield.AI` builds prompts from the domain objects (organisation/system/asset

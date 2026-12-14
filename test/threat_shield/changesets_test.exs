@@ -81,23 +81,26 @@ defmodule ThreatShield.ChangesetsTest do
   end
 
   test "attribute values must be short texts" do
-    for schema <- [Organisation, System] do
+    for {schema, name} <- [{Organisation, "Industry"}, {System, "Database"}] do
       assert %{attributes: [message]} =
-               errors_on(
-                 schema.changeset(struct(schema), %{attributes: %{"Industry" => %{"x" => 1}}})
-               )
+               errors_on(schema.changeset(struct(schema), %{attributes: %{name => %{"x" => 1}}}))
 
       assert message =~ "texts of at most 500 characters"
 
       assert %{attributes: [_]} =
                errors_on(
                  schema.changeset(struct(schema), %{
-                   attributes: %{"Industry" => String.duplicate("x", 501)}
+                   attributes: %{name => String.duplicate("x", 501)}
                  })
                )
 
-      valid = schema.changeset(struct(schema), %{attributes: %{"Industry" => "Finance"}})
+      valid = schema.changeset(struct(schema), %{attributes: %{name => "some value"}})
       refute Map.has_key?(errors_on(valid), :attributes)
     end
+  end
+
+  test "a system accepts only the defined attribute names" do
+    changeset = System.changeset(%System{}, %{attributes: %{"Industry" => "Finance"}})
+    assert errors_on(changeset).attributes == ["may only have the defined names"]
   end
 end

@@ -1,16 +1,12 @@
 defmodule ThreatShieldWeb.ErrorJSON do
-  # If you want to customize a particular is_candidate code,
-  # you may add your own clauses, such as:
-  #
-  # def render("500.json", _assigns) do
-  #   %{errors: %{detail: "Internal Server Error"}}
-  # end
-
-  # By default, Phoenix returns the is_candidate message from
-  # the template name. For example, "404.json" becomes
-  # "Not Found".
+  @moduledoc """
+  The JSON format of unexpected errors. It is the same as in `ThreatShieldWeb.Api.Response`.
+  """
 
   def render(template, _assigns) do
-    Phoenix.Controller.status_message_from_template(template)
+    message = Phoenix.Controller.status_message_from_template(template)
+    code = message |> String.downcase() |> String.replace(" ", "_")
+
+    %{error: %{code: code, message: message}}
   end
 end

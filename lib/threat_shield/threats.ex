@@ -5,6 +5,7 @@ defmodule ThreatShield.Threats do
 
   import Ecto.Query, warn: false
 
+  alias ThreatShield.Page
   alias ThreatShield.Repo
   alias ThreatShield.Scope
 
@@ -55,6 +56,35 @@ defmodule ThreatShield.Threats do
     |> Threat.with_system()
     |> Threat.with_asset()
     |> Repo.all()
+  end
+
+  @doc """
+  Returns one page of the threats of the organisation of the scope. `filters` is a keyword
+  list of fields and values.
+  """
+  def list_page(%Scope{} = scope, filters, page, page_size) do
+    scope
+    |> scope_query(Threat.from())
+    |> where(^filters)
+    |> Page.fetch(page, page_size)
+  end
+
+  @doc """
+  Returns `{:ok, threat}` if the threat belongs to the organisation of the scope, else
+  `{:error, :not_found}`.
+  """
+  def fetch_threat(%Scope{} = scope, id) do
+    case scope |> scope_query(Threat.get(id)) |> Repo.one() do
+      nil -> {:error, :not_found}
+      threat -> {:ok, threat}
+    end
+  end
+
+  defp scope_query(%Scope{user: user, organisation: organisation}, query) do
+    query
+    |> Threat.for_user(user.id)
+    |> Threat.for_organisation(organisation.id)
+    |> Threat.with_organisation()
   end
 
   def count_all_threats(%Organisation{id: org_id}) do

@@ -24,6 +24,27 @@ defmodule ThreatShield.DynamicAttribute do
     end)
   end
 
+  @doc """
+  Validates that the attribute map of a changeset is not `nil`, and that it has no other
+  names than the given attributes.
+  """
+  def validate_names(%Ecto.Changeset{} = changeset, field, attributes) do
+    names = Enum.map(attributes, & &1.name)
+
+    case changeset.changes do
+      %{^field => nil} ->
+        Ecto.Changeset.add_error(changeset, field, "must not be null")
+
+      %{^field => values} when is_map(values) ->
+        if Enum.all?(values, fn {name, _} -> to_string(name) in names end),
+          do: changeset,
+          else: Ecto.Changeset.add_error(changeset, field, "may only have the defined names")
+
+      _ ->
+        changeset
+    end
+  end
+
   defp valid_value?({_key, value}) when is_binary(value),
     do: String.length(value) <= @max_value_length
 

@@ -28,7 +28,8 @@ defmodule ThreatShieldWeb.Helpers do
         "threats" => :threats,
         "risks" => :risks,
         "mitigations" => :mitigations,
-        "members" => :members
+        "members" => :members,
+        "api-tokens" => :api_tokens
       }
 
     breadcrumbs =

@@ -1,0 +1,369 @@
+defmodule ThreatShieldWeb.ApiTest do
+  @moduledoc """
+  Tests the REST API. Most tests run for all five kinds of entities.
+  """
+  use ThreatShieldWeb.ConnCase
+
+  import ThreatShield.AccountsFixtures
+  import ThreatShield.ApiTokensFixtures
+  import ThreatShield.AssetsFixtures
+  import ThreatShield.MembersFixtures
+  import ThreatShield.MitigationsFixtures
+  import ThreatShield.OrganisationsFixtures
+  import ThreatShield.RisksFixtures
+  import ThreatShield.ThreatsFixtures
+
+  alias ThreatShield.Repo
+  alias ThreatShield.Systems
+  alias ThreatShieldWeb.Api.OpenApi
+
+  @kinds ~w(systems assets threats risks mitigations)
+
+  # `user` is a member of both organisations, the token is for the first one.
+  setup do
+    user = user_fixture()
+    organisation = organisation_fixture(user, %{name: "ACME"})
+
+    %{
+      user: user,
+      organisation: organisation,
+      ids: entities(user, organisation),
+      foreign_ids: entities(user, organisation_fixture(user)),
+      secret: api_token_fixture(user, organisation)
+    }
+  end
+
+  defp entities(user, organisation) do
+    {:ok, system} = Systems.create_system(user, organisation, %{name: "S", description: "D"})
+    asset = asset_fixture(user, organisation, %{system_id: system.id})
+    threat = threat_fixture(user, organisation, %{system_id: system.id, asset_id: asset.id})
+    risk = risk_fixture(user, threat.id)
+    mitigation = mitigation_fixture(user, risk)
+
+    %{
+      "systems" => system.id,
+      "assets" => asset.id,
+      "threats" => threat.id,
+      "risks" => risk.id,
+      "mitigations" => mitigation.id
+    }
+  end
+
+  defp request(secret, method, path, body \\ nil) do
+    conn =
+      build_conn()
+      |> put_req_header("authorization", "Bearer #{secret}")
+      |> put_req_header("content-type", "application/json")
+
+    dispatch(conn, @endpoint, method, "/api/v1" <> path, body && Jason.encode!(body))
+  end
+
+  defp parent("risks", ids), do: %{threat_id: ids["threats"]}
+  defp parent("mitigations", ids), do: %{risk_id: ids["risks"]}
+  defp parent(_kind, _ids), do: %{}
+
+  defp error(conn, status), do: json_response(conn, status)["error"]
+
+  defp field_names(map), do: map |> Enum.map(fn {name, _} -> name end) |> Enum.sort()
+
+  describe "authentication" do
+    test "is required", %{secret: secret} do
+      for header <- [nil, "Bearer wrong", "Basic #{secret}", secret, "Bearer "] do
+        conn = build_conn()
+        conn = if header, do: put_req_header(conn, "authorization", header), else: conn
+        conn = get(conn, "/api/v1/assets")
+
+        assert %{"code" => "unauthorized"} = error(conn, 401)
+        assert get_resp_header(conn, "www-authenticate") == ["Bearer"]
+      end
+    end
+
+    test "does not accept the session of the browser", %{user: user} do
+      assert build_conn() |> log_in_user(user) |> get("/api/v1/assets") |> error(401)
+    end
+
+    test "limits the requests", %{secret: secret} do
+      limit = Application.fetch_env!(:threat_shield, :api_requests_per_minute)
+      Application.put_env(:threat_shield, :api_requests_per_minute, 2)
+      on_exit(fn -> Application.put_env(:threat_shield, :api_requests_per_minute, limit) end)
+
+      results = for _ <- 1..5, do: request(secret, :get, "/organisation")
+      assert List.first(results).status == 200
+
+      # five requests can touch two periods of one minute, so at least one is refused
+      refused = Enum.find(results, &(&1.status == 429))
+      assert %{"code" => "too_many_requests"} = error(refused, 429)
+      assert get_resp_header(refused, "retry-after") == ["60"]
+    end
+  end
+
+  describe "reading" do
+    test "the organisation of the token", %{secret: secret, organisation: organisation} do
+      data = json_response(request(secret, :get, "/organisation"), 200)["data"]
+      assert data["id"] == organisation.id
+      assert data["name"] == "ACME"
+    end
+
+    for kind <- @kinds do
+      test "#{kind}: only of the organisation of the token", %{
+        secret: secret,
+        ids: ids,
+        foreign_ids: foreign_ids
+      } do
+        id = ids[unquote(kind)]
+
+        response = json_response(request(secret, :get, "/#{unquote(kind)}"), 200)
+        assert %{"page" => 1, "page_size" => 50, "total" => 1} = response
+        assert [%{"id" => ^id} = data] = response["data"]
+
+        assert json_response(request(secret, :get, "/#{unquote(kind)}/#{id}"), 200)["data"] ==
+                 data
+
+        for other <- [foreign_ids[unquote(kind)], 0, -1, "abc", "1a", 99_999_999_999_999_999_999] do
+          conn = request(secret, :get, "/#{unquote(kind)}/#{other}")
+          assert %{"code" => "not_found"} = error(conn, 404)
+        end
+      end
+    end
+
+    test "pages", %{secret: secret, user: user, organisation: organisation, ids: ids} do
+      %{id: second} = asset_fixture(user, organisation)
+      %{id: third} = asset_fixture(user, organisation)
+
+      page = fn query ->
+        response = json_response(request(secret, :get, "/assets?" <> query), 200)
+        assert response["total"] == 3
+        Enum.map(response["data"], & &1["id"])
+      end
+
+      assert page.("page_size=2") == [ids["assets"], second]
+      assert page.("page_size=2&page=2") == [third]
+      assert page.("page_size=2&page=3") == []
+    end
+
+    test "filters", %{
+      secret: secret,
+      user: user,
+      organisation: organisation,
+      ids: ids,
+      foreign_ids: foreign_ids
+    } do
+      asset_fixture(user, organisation)
+      risk_fixture(user, ids["threats"], %{status: :accepted})
+
+      total = fn path -> json_response(request(secret, :get, path), 200)["total"] end
+
+      assert total.("/assets") == 2
+      assert total.("/assets?system_id=#{ids["systems"]}") == 1
+      assert total.("/assets?system_id=#{foreign_ids["systems"]}") == 0
+      assert total.("/threats?asset_id=#{ids["assets"]}&system_id=#{ids["systems"]}") == 1
+      assert total.("/risks?status=accepted&threat_id=#{ids["threats"]}") == 1
+      assert total.("/mitigations?risk_id=#{ids["risks"]}&status=open") == 1
+    end
+
+    test "refuses wrong parameters", %{secret: secret} do
+      for path <- [
+            "/assets?page=0",
+            "/assets?page_size=101",
+            "/assets?page[]=1",
+            "/assets?system_id=x",
+            "/assets?systemid=1",
+            "/risks?status=unknown"
+          ] do
+        assert %{"code" => "bad_request"} = error(request(secret, :get, path), 400)
+      end
+    end
+  end
+
+  describe "writing" do
+    for kind <- @kinds do
+      test "#{kind}: creates and updates", %{secret: secret, ids: ids} do
+        path = "/#{unquote(kind)}"
+        body = Map.merge(%{name: "New", description: "Text"}, parent(unquote(kind), ids))
+
+        data = json_response(request(secret, :post, path, body), 201)["data"]
+        assert %{"name" => "New", "description" => "Text", "id" => id} = data
+
+        data = json_response(request(secret, :patch, "#{path}/#{id}", %{name: "Changed"}), 200)
+        assert %{"name" => "Changed", "description" => "Text", "id" => ^id} = data["data"]
+        assert json_response(request(secret, :get, "#{path}/#{id}"), 200) == data
+      end
+
+      test "#{kind}: refuses invalid data", %{secret: secret, ids: ids} do
+        path = "/#{unquote(kind)}"
+        body = Map.merge(%{name: String.duplicate("x", 61)}, parent(unquote(kind), ids))
+
+        error = error(request(secret, :post, path, body), 422)
+        assert error["code"] == "unprocessable_entity"
+
+        assert error["fields"] == %{
+                 "name" => ["should be at most 60 character(s)"],
+                 "description" => ["can't be blank"]
+               }
+
+        conn = request(secret, :patch, "#{path}/#{ids[unquote(kind)]}", %{name: nil})
+        assert error(conn, 422)["fields"] == %{"name" => ["can't be blank"]}
+      end
+
+      test "#{kind}: cannot change another organisation", %{
+        secret: secret,
+        foreign_ids: foreign_ids
+      } do
+        path = "/#{unquote(kind)}/#{foreign_ids[unquote(kind)]}"
+        assert error(request(secret, :patch, path, %{name: "Changed"}), 404)
+      end
+
+      test "#{kind}: a viewer and a read-only token can only read", %{
+        user: user,
+        organisation: organisation,
+        ids: ids
+      } do
+        viewer = user_fixture()
+        membership_fixture(organisation, viewer, :viewer)
+        path = "/#{unquote(kind)}"
+        body = Map.merge(%{name: "New", description: "Text"}, parent(unquote(kind), ids))
+
+        for secret <- [
+              api_token_fixture(viewer, organisation),
+              api_token_fixture(user, organisation, %{read_only: true})
+            ] do
+          assert json_response(request(secret, :get, path), 200)["total"] == 1
+          assert %{"code" => "forbidden"} = error(request(secret, :post, path, body), 403)
+
+          conn = request(secret, :patch, "#{path}/#{ids[unquote(kind)]}", %{name: "Changed"})
+          assert %{"code" => "forbidden"} = error(conn, 403)
+        end
+      end
+    end
+
+    test "references must belong to the organisation", %{
+      secret: secret,
+      ids: ids,
+      foreign_ids: foreign_ids
+    } do
+      for {kind, field, target} <- [
+            {"assets", "system_id", "systems"},
+            {"threats", "system_id", "systems"},
+            {"threats", "asset_id", "assets"},
+            {"risks", "threat_id", "threats"},
+            {"mitigations", "risk_id", "risks"}
+          ],
+          id <- [foreign_ids[target], "x", 99_999_999_999_999_999_999, %{}] do
+        body = %{"name" => "New", "description" => "Text", field => id}
+        expected = %{field => ["does not exist in this organisation"]}
+
+        assert error(request(secret, :post, "/#{kind}", body), 422)["fields"] == expected
+
+        if kind in ["assets", "threats"] do
+          conn = request(secret, :patch, "/#{kind}/#{ids[kind]}", %{field => id})
+          assert error(conn, 422)["fields"] == expected
+        end
+      end
+
+      assert error(request(secret, :post, "/risks", %{name: "N", description: "T"}), 422)
+    end
+
+    test "fields that a client may not set are ignored", %{
+      secret: secret,
+      ids: ids,
+      foreign_ids: foreign_ids
+    } do
+      body = %{id: 1, organisation_id: 1, threat_id: foreign_ids["threats"], severity: 2}
+      data = json_response(request(secret, :patch, "/risks/#{ids["risks"]}", body), 200)["data"]
+
+      assert data["id"] == ids["risks"]
+      assert data["threat_id"] == ids["threats"]
+      assert data["severity"] == 2.0
+    end
+
+    test "null clears a reference", %{secret: secret, ids: ids} do
+      conn = request(secret, :patch, "/threats/#{ids["threats"]}", %{asset_id: nil})
+      assert %{"asset_id" => nil, "system_id" => system_id} = json_response(conn, 200)["data"]
+      assert system_id == ids["systems"]
+    end
+
+    test "attributes of a system", %{secret: secret, ids: ids} do
+      path = "/systems/#{ids["systems"]}"
+
+      conn = request(secret, :patch, path, %{attributes: %{"Database" => "MySQL"}})
+      assert json_response(conn, 200)["data"]["attributes"] == %{"Database" => "MySQL"}
+
+      for attributes <- [nil, "text", %{"Unknown" => "x"}, %{"Database" => 1}] do
+        conn = request(secret, :patch, path, %{attributes: attributes})
+        assert %{"attributes" => [_ | _]} = error(conn, 422)["fields"]
+      end
+    end
+
+    test "a system name that exists already", %{secret: secret} do
+      conn = request(secret, :post, "/systems", %{name: "S", description: "D"})
+      assert error(conn, 422)["fields"]["name"]
+    end
+
+    test "the body must be a JSON object", %{secret: secret, ids: ids} do
+      path = "/assets/#{ids["assets"]}"
+      assert error(request(secret, :patch, path, [1]), 400)
+
+      conn =
+        build_conn()
+        |> put_req_header("authorization", "Bearer #{secret}")
+        |> put_req_header("content-type", "application/x-www-form-urlencoded")
+        |> patch("/api/v1" <> path, "name=Changed")
+
+      assert error(conn, 415)
+    end
+
+    test "broken JSON has the same error format", %{secret: secret} do
+      {400, _headers, body} =
+        assert_error_sent 400, fn ->
+          build_conn()
+          |> put_req_header("authorization", "Bearer #{secret}")
+          |> put_req_header("accept", "application/json")
+          |> put_req_header("content-type", "application/json")
+          |> post("/api/v1/assets", ~s({"name":))
+        end
+
+      assert %{"error" => %{"code" => "bad_request"}} = Jason.decode!(body)
+    end
+  end
+
+  test "an unknown path or method", %{secret: secret, ids: ids} do
+    assert error(request(secret, :get, "/unknown"), 404)
+    assert error(request(secret, :delete, "/assets/#{ids["assets"]}"), 404)
+    assert Repo.get!(ThreatShield.Assets.Asset, ids["assets"])
+  end
+
+  describe "the OpenAPI description" do
+    test "is public" do
+      response = json_response(get(build_conn(), "/api/v1/openapi.json"), 200)
+      assert response["openapi"] == "3.1.0"
+    end
+
+    test "has the paths of the router" do
+      described =
+        for {path, item} <- OpenApi.document().paths,
+            {method, _} when method != :parameters <- item,
+            do: {method, path}
+
+      routes =
+        for %{path: "/api/v1" <> path, verb: verb} <-
+              Phoenix.Router.routes(ThreatShieldWeb.Router),
+            path not in ["/openapi.json", "/*path"],
+            do: {verb, String.replace(path, ":id", "{id}")}
+
+      assert Enum.sort(described) == Enum.sort(routes)
+    end
+
+    test "has the fields of the responses", %{secret: secret, ids: ids} do
+      schemas = OpenApi.document().components.schemas
+
+      for {kind, schema} <- Enum.zip(@kinds, ~w(System Asset Threat Risk Mitigation)) do
+        conn = request(secret, :get, "/#{kind}/#{ids[kind]}")
+        data = json_response(conn, 200)["data"]
+        assert field_names(data) == field_names(schemas[schema].properties)
+      end
+
+      data = json_response(request(secret, :get, "/organisation"), 200)["data"]
+      assert field_names(data) == field_names(schemas["Organisation"].properties)
+    end
+  end
+end

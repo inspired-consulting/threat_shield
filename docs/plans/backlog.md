@@ -50,15 +50,6 @@ Microsoft Entra ID, so that users can log in with their Microsoft 365 account.
 Open points: how an external identity maps to an existing user and to an organisation
 membership, and whether an organisation can require this login for its members.
 
-## REST API
-
-The app has no API. The router defines an `:api` pipeline, but no route uses it. Add a
-REST API for the domain objects (organisations, systems, assets, threats, risks,
-mitigations).
-
-Open points: authentication for API clients (for example API tokens), and how the
-existing access control (`Scope`, `Members.Rights`) applies to API requests.
-
 ## Component hierarchy for systems
 
 A system is a flat entry below an organisation. Allow a hierarchy, for example a system

@@ -20,6 +20,7 @@ Built with Elixir, the Phoenix Framework (LiveView) and PostgreSQL.
 - **Multi-tenant & role-based** — collaborate within an organisation with
   owner/editor/viewer roles; data is isolated per organisation.
 - **Risk board & analytics** — visualise and prioritise risks across your model.
+- **REST API** — read, create and update your threat model with a personal API token.
 - **Excel export** — export your threat model for reporting and sharing.
 - **Usage quotas** — monthly limits on AI requests per organisation and per user.
 

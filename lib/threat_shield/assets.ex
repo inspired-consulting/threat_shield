@@ -4,6 +4,7 @@ defmodule ThreatShield.Assets do
   """
 
   import Ecto.Query, warn: false
+  alias ThreatShield.Page
   alias ThreatShield.Repo
   alias ThreatShield.Scope
 
@@ -39,6 +40,35 @@ defmodule ThreatShield.Assets do
     |> Asset.where_system(system_id)
     |> Asset.with_threats()
     |> Repo.all()
+  end
+
+  @doc """
+  Returns one page of the assets of the organisation of the scope. `filters` is a keyword
+  list of fields and values.
+  """
+  def list_page(%Scope{} = scope, filters, page, page_size) do
+    scope
+    |> scope_query(Asset.from())
+    |> where(^filters)
+    |> Page.fetch(page, page_size)
+  end
+
+  @doc """
+  Returns `{:ok, asset}` if the asset belongs to the organisation of the scope, else
+  `{:error, :not_found}`.
+  """
+  def fetch_asset(%Scope{} = scope, id) do
+    case scope |> scope_query(Asset.get(id)) |> Repo.one() do
+      nil -> {:error, :not_found}
+      asset -> {:ok, asset}
+    end
+  end
+
+  defp scope_query(%Scope{user: user, organisation: organisation}, query) do
+    query
+    |> Asset.for_user(user.id)
+    |> Asset.for_organisation(organisation.id)
+    |> Asset.preload_organisation()
   end
 
   def prepare_asset(system_id \\ nil) do

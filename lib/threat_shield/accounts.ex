@@ -7,6 +7,7 @@ defmodule ThreatShield.Accounts do
   alias ThreatShield.Repo
 
   alias ThreatShield.Accounts.{User, UserToken, UserNotifier}
+  alias ThreatShield.ApiTokens.ApiToken
 
   ## Database getters
 
@@ -342,10 +343,14 @@ defmodule ThreatShield.Accounts do
       {:error, %Ecto.Changeset{}}
 
   """
-  def reset_user_password(user, attrs) do
+  def reset_user_password(%User{} = user, attrs) do
+    # The account may have been taken over, so the API tokens are revoked, too.
+    api_tokens = ApiToken.from() |> ApiToken.for_user(user.id)
+
     Ecto.Multi.new()
     |> Ecto.Multi.update(:user, User.password_changeset(user, attrs))
     |> Ecto.Multi.delete_all(:tokens, UserToken.user_and_contexts_query(user, :all))
+    |> Ecto.Multi.delete_all(:api_tokens, api_tokens)
     |> Repo.transaction()
     |> case do
       {:ok, %{user: user}} -> {:ok, user}
