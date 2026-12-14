@@ -24,10 +24,14 @@ defmodule ThreatShieldWeb.Api.OpenApi do
         version: "1",
         description:
           "Read, create, and update the threat model of one organisation. " <>
-            "A personal API token selects the organisation and gives the rights of its user."
+            "A personal API token selects the organisation and gives the rights of its user. " <>
+            "Users create tokens on the page [API tokens](/users/api-tokens).\n\n" <>
+            "Requests that you send from the documentation page read and change real data. " <>
+            "Use a read-only token if you only want to try the API."
       },
       servers: [%{url: ThreatShieldWeb.Endpoint.url() <> "/api/v1"}],
       security: [%{token: []}],
+      tags: tags(),
       paths: paths(),
       components: %{
         securitySchemes: %{token: %{type: "http", scheme: "bearer"}},
@@ -52,6 +56,11 @@ defmodule ThreatShieldWeb.Api.OpenApi do
     Map.merge(schema, %{properties: properties, additionalProperties: false})
   end
 
+  # The documentation page groups the operations by these names, in this order.
+  defp tags() do
+    for name <- ["Organisation" | Enum.map(@entities, &elem(&1, 0))], do: %{name: name}
+  end
+
   defp paths() do
     for {name, path} <- @entities, into: %{"/organisation" => organisation_path()} do
       {"/" <> path, collection_path(name, path)}
@@ -64,7 +73,16 @@ defmodule ThreatShieldWeb.Api.OpenApi do
   end
 
   defp organisation_path() do
-    %{get: operation("getOrganisation", "Read the organisation", 200, entity("Organisation"))}
+    %{
+      get:
+        operation(
+          "Organisation",
+          "getOrganisation",
+          "Read the organisation",
+          200,
+          entity("Organisation")
+        )
+    }
   end
 
   defp collection_path(name, path) do
@@ -74,11 +92,11 @@ defmodule ThreatShieldWeb.Api.OpenApi do
     ]
 
     list =
-      operation("list#{name}s", "List the #{path}", 200, page(name))
+      operation(name, "list#{name}s", "List the #{path}", 200, page(name))
       |> Map.put(:parameters, page_parameters ++ filters(name))
 
     create =
-      operation("create#{name}", "Create: #{name}", 201, entity(name))
+      operation(name, "create#{name}", "Create: #{name}", 201, entity(name))
       |> Map.put(:requestBody, body(ref(name <> "Create")))
 
     %{get: list, post: create}
@@ -87,9 +105,9 @@ defmodule ThreatShieldWeb.Api.OpenApi do
   defp entity_path(name) do
     %{
       parameters: [%{name: "id", in: "path", required: true, schema: %{type: "integer"}}],
-      get: operation("get#{name}", "Read: #{name}", 200, entity(name)),
+      get: operation(name, "get#{name}", "Read: #{name}", 200, entity(name)),
       patch:
-        operation("update#{name}", "Update the given fields: #{name}", 200, entity(name))
+        operation(name, "update#{name}", "Update the given fields: #{name}", 200, entity(name))
         |> Map.put(:requestBody, body(ref(name <> "Update")))
     }
   end
@@ -100,8 +118,9 @@ defmodule ThreatShieldWeb.Api.OpenApi do
   defp filters("Mitigation"), do: [id_filter("risk_id"), query("status", status(Mitigation))]
   defp filters(_name), do: []
 
-  defp operation(id, summary, status, schema) do
+  defp operation(tag, id, summary, status, schema) do
     %{
+      tags: [tag],
       operationId: id,
       summary: summary,
       responses: %{

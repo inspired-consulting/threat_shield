@@ -18,8 +18,20 @@ See [ADR 0002](../adr/0002-personal-api-tokens.md) for the decision.
   the settings does not.
 
 ```bash
-curl -H "Authorization: Bearer $TOKEN" https://app.threatshield.eu/api/v1/assets
+http -A bearer -a $TOKEN https://app.threatshield.eu/api/v1/assets
 ```
+
+## Documentation page
+
+`/api/docs` shows the OpenAPI document with [Scalar](https://scalar.com). The page is public.
+
+- Users can enter their token and send requests. These requests read and change real data, so
+  the page recommends a read-only token. The token is not stored in the browser.
+- The online services of Scalar (proxy, AI assistant, telemetry) are switched off. The
+  Content-Security-Policy of the page allows scripts and requests only for our own server.
+- The script is a bundle of its own (`assets/js/api_docs.js`), because it is large.
+  `mix assets.build` creates it; the watcher of `mix phx.server` does not.
+- The page does not cover the [MCP endpoint](mcp.md).
 
 ## Paths
 

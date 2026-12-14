@@ -19,6 +19,10 @@ defmodule ThreatShieldWeb.Router do
     plug :accepts, ["json"]
   end
 
+  pipeline :api_docs do
+    plug :accepts, ["html"]
+  end
+
   pipeline :api_token do
     plug :authenticate
     plug :limit_requests
@@ -41,6 +45,12 @@ defmodule ThreatShieldWeb.Router do
   end
 
   ## REST API
+
+  scope "/api/docs", ThreatShieldWeb.Api do
+    pipe_through :api_docs
+
+    get "/", DocsController, :show
+  end
 
   scope "/api/v1", ThreatShieldWeb.Api do
     pipe_through :api
