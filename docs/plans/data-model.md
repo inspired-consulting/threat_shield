@@ -6,8 +6,8 @@ The goal is a model that describes real systems and the risk management of an or
 without entering things twice. It covers the issues #186, #187, #188, #190, #191, and #200, and
 prepares #189, #192, and #195.
 
-Nobody uses the app yet. So the steps may change the API and the MCP tools without
-compatibility, and may drop existing data.
+The steps may change the API and the MCP tools without compatibility, and may drop existing
+data.
 
 Decisions: [ADR 0004](../adr/0004-components-instead-of-systems.md) (components) and
 [ADR 0005](../adr/0005-many-to-many-links.md) (links).
