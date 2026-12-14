@@ -49,7 +49,6 @@ defmodule ThreatShield.Analytics.RiskAnalytics do
 
   def max_frequency(risks) do
     risks
-    |> Enum.filter(&(Risk.frequency_per_year(&1) != nil))
     |> Enum.map(&Risk.frequency_per_year/1)
     |> max_value()
   end

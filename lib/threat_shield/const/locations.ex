@@ -1,7 +1,7 @@
 defmodule ThreatShield.Const.Locations do
   alias ThreatShield.Const.Locations
 
-  import ThreatShieldWeb.Gettext
+  use Gettext, backend: ThreatShieldWeb.Gettext
 
   def predefined_locations() do
     [

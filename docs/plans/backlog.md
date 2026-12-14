@@ -5,6 +5,11 @@
 Short entries for open work without a plan of its own. When work on an entry starts and
 needs steps, it gets its own file in this folder and is removed from here.
 
+## Upgrade Tailwind CSS to 4
+
+The app uses Tailwind 3.3 (`config/config.exs`, `assets/tailwind.config.js`). Version 4 moves
+the configuration into CSS and changes some default styles, so all pages need a visual check.
+
 ## Run tests on all branches
 
 `.github/workflows/test.yml` triggers on `branches: "*"`. This pattern does not match
