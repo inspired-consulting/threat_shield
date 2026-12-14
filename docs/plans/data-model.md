@@ -1,6 +1,6 @@
 # Plan: new data model
 
-**Status:** proposed, not started. Last updated 2026-12-14.
+**Status:** in progress. Step 1 is done, see [Demo data](../specs/demo-data.md). Last updated 2026-12-14.
 
 The goal is a model that describes real systems and the risk management of an organisation,
 without entering things twice. It covers the issues #186, #187, #188, #190, #191, and #200, and
@@ -56,9 +56,6 @@ Each step is one PR that can be tested in the running app. It includes the pages
 prompts, the Excel export, the API with its documentation, the MCP tools, and tests with a
 second organisation and a viewer.
 
-1. **Demo data.** A release task creates an organisation with example data and three confirmed
-   users: owner, editor, and viewer. The password comes from an environment variable. Without
-   this, roles cannot be tested in the running app, because it sends no emails.
 2. **Rename systems to components.** Schema, context, rights, API, and tools. No new behavior.
    The pages still say "Systems".
 3. **Keys.** The field `key` for all five kinds of entities, with a unique index. Risks and

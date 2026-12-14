@@ -1,0 +1,285 @@
+defmodule ThreatShield.DemoData do
+  @moduledoc """
+  Creates an organisation with invented example data, and a user for each role.
+
+  It is meant for test environments, where no emails are sent: the users are confirmed
+  already. All users have the same password. See `docs/specs/demo-data.md`.
+  """
+
+  import Ecto.Query, only: [from: 2]
+
+  alias ThreatShield.Accounts
+  alias ThreatShield.Accounts.{Membership, Organisation, User}
+  alias ThreatShield.{Assets, Mitigations, Organisations, Risks, Systems, Threats}
+  alias ThreatShield.Repo
+
+  @users [
+    owner: %{email: "owner@demo.example.com", first_name: "Olivia", last_name: "Owner"},
+    editor: %{email: "editor@demo.example.com", first_name: "Emil", last_name: "Editor"},
+    viewer: %{email: "viewer@demo.example.com", first_name: "Vera", last_name: "Viewer"}
+  ]
+
+  # Any constant number. It only has to differ from other advisory locks of the app.
+  @lock 7_301_200
+
+  @organisation %{
+    name: "Demo Outdoor Shop",
+    location: "DE",
+    attributes: %{"Industry" => "retail", "Size" => "medium"}
+  }
+
+  @systems %{
+    shop: %{
+      name: "Web shop",
+      description: "Customers browse products, place orders, and pay online.",
+      attributes: %{
+        "Application type" => "online shop",
+        "Audience" => "customers",
+        "Database" => "PostgreSQL"
+      }
+    },
+    warehouse: %{
+      name: "Warehouse management",
+      description: "Employees manage the stock and the shipping of orders.",
+      attributes: %{"Application type" => "information system", "Audience" => "employees"}
+    }
+  }
+
+  @assets %{
+    customers:
+      {:shop,
+       %{
+         name: "Customer data",
+         description: "Names, addresses, and order history of all customers.",
+         criticality_loss: 3.0,
+         criticality_theft: 5.0,
+         criticality_publication: 5.0
+       }},
+    catalogue:
+      {:shop,
+       %{
+         name: "Product catalogue",
+         description: "Descriptions, pictures, and prices of all products.",
+         criticality_loss: 3.0,
+         criticality_theft: 1.0,
+         criticality_publication: 0.0
+       }},
+    stock:
+      {:warehouse,
+       %{
+         name: "Stock data",
+         description: "Number and place of each product in the warehouse.",
+         criticality_loss: 4.0,
+         criticality_theft: 1.0,
+         criticality_publication: 1.0
+       }},
+    contracts:
+      {nil,
+       %{
+         name: "Supplier contracts",
+         description: "Contracts with purchase prices. They are kept on the file server.",
+         criticality_loss: 2.0,
+         criticality_theft: 3.0,
+         criticality_publication: 4.0
+       }}
+  }
+
+  # {system, asset, threat, risks}, and each risk as {risk, mitigations}
+  @threats [
+    {:shop, :customers,
+     %{
+       name: "SQL injection",
+       description: "An attacker reads or changes data with manipulated input in the search."
+     },
+     [
+       {%{
+          name: "Theft of customer data",
+          description: "The customer data is stolen and offered for sale.",
+          severity: 5.0,
+          probability: 0.2,
+          estimated_cost: 500_000,
+          status: :assessed
+        },
+        [
+          %{
+            name: "Use parameterised queries",
+            description: "Check all database queries and replace those that are built from text.",
+            status: :implemented,
+            implementation_date: ~D[2026-09-15]
+          },
+          %{
+            name: "Yearly penetration test",
+            description: "An external company tests the web shop.",
+            status: :open
+          }
+        ]}
+     ]},
+    {:shop, nil,
+     %{
+       name: "Stolen passwords",
+       description: "Customers use the same password elsewhere, and attackers try it here."
+     },
+     [
+       {%{
+          name: "Orders in the name of customers",
+          description: "Attackers order goods with the stored payment data.",
+          severity: 3.0,
+          probability: 12.0,
+          estimated_cost: 2_000,
+          status: :mitigated
+        },
+        [
+          %{
+            name: "Limit login attempts",
+            description: "Block an account for some minutes after several wrong passwords.",
+            status: :verified,
+            implementation_date: ~D[2026-06-01],
+            verification_date: ~D[2026-06-20],
+            verification_method: "Automated test",
+            verification_result: "Login is blocked after five attempts."
+          }
+        ]}
+     ]},
+    {:warehouse, :stock,
+     %{
+       name: "Ransomware",
+       description: "Malware encrypts the data of the warehouse management."
+     },
+     [
+       {%{
+          name: "No shipping for several days",
+          description: "Orders cannot be packed until the systems are restored.",
+          severity: 4.0,
+          probability: 0.5,
+          estimated_cost: 120_000,
+          status: :assessed
+        },
+        [
+          %{
+            name: "Offline backup",
+            description: "Keep a daily copy of the data without a connection to the network.",
+            status: :in_progress
+          }
+        ]},
+       {%{
+          name: "Wrong stock after the restore",
+          description: "The backup is older than the last changes, so the numbers are wrong.",
+          severity: 2.0,
+          probability: 0.5,
+          estimated_cost: 8_000,
+          status: :accepted
+        }, []}
+     ]},
+    {nil, :contracts,
+     %{
+       name: "Lost laptop",
+       description: "An employee loses a laptop with documents of the company."
+     },
+     [
+       {%{
+          name: "Competitors learn the purchase prices",
+          description: "The contracts on the laptop become known to competitors.",
+          status: :identified
+        }, []}
+     ]},
+    {nil, nil,
+     %{
+       name: "Phishing",
+       description: "Employees enter their password on a fake login page."
+     }, []}
+  ]
+
+  def emails(), do: Enum.map(@users, fn {_role, user} -> user.email end)
+
+  @doc """
+  Creates the users and the organisation. Does nothing if the demo owner has an organisation.
+
+  Returns `{:ok, :created}`, `{:ok, :exists}`, or `{:error, message}`.
+  """
+  def create(password) when is_binary(password) do
+    Repo.transaction(
+      fn ->
+        # Two instances of the app can start at the same time.
+        Repo.query!("SELECT pg_advisory_xact_lock($1)", [@lock])
+
+        if exists?() do
+          :exists
+        else
+          password |> create_users() |> create_organisation()
+          :created
+        end
+      end,
+      timeout: 60_000
+    )
+  end
+
+  defp exists?() do
+    Repo.exists?(
+      from m in Membership,
+        join: u in User,
+        on: u.id == m.user_id,
+        where: u.email == ^@users[:owner].email
+    )
+  end
+
+  defp create_users(password) do
+    for {role, attrs} <- @users, do: {role, find_or_create_user(attrs, password)}
+  end
+
+  # The users still exist when the demo organisation was deleted. Anybody can register such an
+  # address, so an existing user must have the demo password.
+  defp find_or_create_user(%{email: email} = attrs, password) do
+    cond do
+      user = Accounts.get_user_by_email_and_password(email, password) ->
+        confirm(user)
+
+      Accounts.get_user_by_email(email) ->
+        Repo.rollback("#{email} exists already with another password")
+
+      true ->
+        case Accounts.register_user(Map.put(attrs, :password, password)) do
+          {:ok, user} -> confirm(user)
+          {:error, changeset} -> Repo.rollback("#{email}: #{inspect(changeset.errors)}")
+        end
+    end
+  end
+
+  defp confirm(user), do: user |> User.confirm_changeset() |> Repo.update!()
+
+  defp create_organisation(users) do
+    owner = users[:owner]
+
+    {:ok, %Organisation{} = organisation} =
+      Organisations.create_organisation(@organisation, owner)
+
+    for role <- [:editor, :viewer] do
+      Repo.insert!(%Membership{organisation: organisation, user: users[role], role: role})
+    end
+
+    systems =
+      Map.new(@systems, fn {name, attrs} ->
+        {:ok, system} = Systems.create_system(owner, organisation, attrs)
+        {name, system.id}
+      end)
+
+    assets =
+      Map.new(@assets, fn {name, {system, attrs}} ->
+        attrs = Map.put(attrs, :system_id, systems[system])
+        {:ok, asset} = Assets.create_asset(owner, organisation, attrs)
+        {name, asset.id}
+      end)
+
+    for {system, asset, attrs, risks} <- @threats do
+      attrs = Map.merge(attrs, %{system_id: systems[system], asset_id: assets[asset]})
+      {:ok, threat} = Threats.create_threat(owner, organisation, attrs)
+      create_risks(owner, threat, risks)
+    end
+  end
+
+  defp create_risks(owner, threat, risks) do
+    for {attrs, mitigations} <- risks do
+      {:ok, risk} = Risks.create_risk(owner, threat.id, attrs)
+      for attrs <- mitigations, do: {:ok, _} = Mitigations.create_mitigation(owner, risk, attrs)
+    end
+  end
+end

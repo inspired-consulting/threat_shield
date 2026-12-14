@@ -1,4 +1,11 @@
 #!/bin/sh
 cd -P -- "$(dirname -- "$0")"
 
-./migrate && exec ./server
+./migrate || exit 1
+
+# Only for test environments. A problem with the demo data must not stop the app.
+if [ -n "$DEMO_PASSWORD" ]; then
+  ./demo_data || echo "The demo data was not created."
+fi
+
+exec ./server
