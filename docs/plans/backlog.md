@@ -1,15 +1,9 @@
 # Backlog
 
-**Status:** open list. Last updated 2026-10-07.
+**Status:** open list. Last updated 2026-12-14.
 
 Short entries for open work without a plan of its own. When work on an entry starts and
 needs steps, it gets its own file in this folder and is removed from here.
-
-## Upgrade Phoenix LiveView to 1.0
-
-The app runs on LiveView 0.20 (`mix.exs`: `~> 0.20.12`). The upgrade to 1.0 changes
-`mix.exs`, `mix.lock`, `assets/package.json`, and parts of
-`lib/threat_shield_web/components/core_components.ex`.
 
 ## Run tests on all branches
 
