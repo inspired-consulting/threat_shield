@@ -13,14 +13,14 @@
     <link rel="icon" type="image/png" sizes="16x16" href={~p"/favicon-16x16.png"} />
     <link rel="manifest" href={~p"/site.webmanifest"} />
     <.live_title>
-      <%= assigns[:page_title] || "ThreatShield" %>
+      {assigns[:page_title] || "ThreatShield"}
     </.live_title>
     <link phx-track-static rel="stylesheet" href={~p"/assets/app.css"} />
     <script defer phx-track-static type="text/javascript" src={~p"/assets/app.js"}>
     </script>
   </head>
   <body class="antialiased bg-neutral-100">
-    <%= @inner_content %>
+    {@inner_content}
 
     <script>
       function toggleDropdown(id) {
