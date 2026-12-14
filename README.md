@@ -21,6 +21,7 @@ Built with Elixir, the Phoenix Framework (LiveView) and PostgreSQL.
   owner/editor/viewer roles; data is isolated per organisation.
 - **Risk board & analytics** — visualise and prioritise risks across your model.
 - **REST API** — read, create and update your threat model with a personal API token.
+- **MCP endpoint** — connect AI clients such as Claude to your threat model.
 - **Excel export** — export your threat model for reporting and sharing.
 - **Usage quotas** — monthly limits on AI requests per organisation and per user.
 

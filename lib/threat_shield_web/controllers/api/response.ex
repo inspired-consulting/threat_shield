@@ -12,14 +12,7 @@ defmodule ThreatShieldWeb.Api.Response do
     conn |> put_status(status) |> json(%{data: EntityJSON.data(entity)})
   end
 
-  def send_page(conn, %Page{} = page) do
-    json(conn, %{
-      data: Enum.map(page.entries, &EntityJSON.data/1),
-      page: page.page,
-      page_size: page.page_size,
-      total: page.total
-    })
-  end
+  def send_page(conn, %Page{} = page), do: json(conn, EntityJSON.page(page))
 
   @doc """
   Sends an error and stops the pipeline. The status is also the code of the error.

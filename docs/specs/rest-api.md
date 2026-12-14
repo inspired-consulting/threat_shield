@@ -72,6 +72,8 @@ The limit is 120 requests per minute and token (`:api_requests_per_minute` in
 
 - `ThreatShield.ApiTokens` creates and checks the tokens. `ThreatShieldWeb.Api.Auth` holds the
   plugs. They set the assign `:scope`, which the controllers pass to the contexts.
+- `ThreatShieldWeb.Api.Entities` holds the operations for all kinds of entities. The
+  [MCP endpoint](mcp.md) uses it, too.
 - The contexts have `list_page/4` and `fetch_<entity>/2` for the API. Both take a `Scope` and
   return only entities of its organisation.
 - `EntityJSON` defines the fields of the responses and `OpenApi` describes them. Tests compare

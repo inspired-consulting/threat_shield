@@ -131,10 +131,11 @@ schema — security is in the query, not just the UI.
   `require_authenticated_user`, `platform_admin`, `current_user`.
 - `lib/threat_shield_web/user_auth.ex` — session auth + LiveView `on_mount` hooks.
 
-### REST API
+### REST API and MCP
 
-`/api/v1`, see `docs/specs/rest-api.md`. The controllers are in
-`lib/threat_shield_web/controllers/api/`. They take the `Scope` from the token
+`/api/v1`, see `docs/specs/rest-api.md`, and the MCP endpoint `/api/mcp`, see
+`docs/specs/mcp.md`. The code is in `lib/threat_shield_web/controllers/api/` and `mcp/`. Both
+use `ThreatShieldWeb.Api.Entities` for all operations. They take the `Scope` from the token
 (`ThreatShieldWeb.Api.Auth`) and load entities only with `list_page/4` and `fetch_<entity>/2`
 of the contexts. `get_<entity>!/2` is not enough, because it finds entities in all
 organisations of the user. When you add a field to an entity, add it to `EntityJSON` and
