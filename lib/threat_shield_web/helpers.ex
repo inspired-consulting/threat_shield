@@ -55,14 +55,12 @@ defmodule ThreatShieldWeb.Helpers do
 
   # Time
 
-  def convert_date(date_str) do
-    {:ok, result} = Timex.format(date_str, "{0D}.{0M}.{YYYY}")
-    result
+  def convert_date(date) do
+    Calendar.strftime(date, "%d.%m.%Y")
   end
 
   def format_datetime(datetime) do
-    {:ok, formatted} = Timex.format(datetime, "{YYYY}-{0M}-{0D} - {h24}:{m}:{s}")
-    formatted
+    Calendar.strftime(datetime, "%Y-%m-%d - %H:%M:%S")
   end
 
   # Numbers
@@ -72,11 +70,14 @@ defmodule ThreatShieldWeb.Helpers do
   end
 
   def format_number(number) do
-    Number.Delimit.number_to_delimited(number, delimiter: ".", separator: ",", precision: 0)
+    number
+    |> round()
+    |> Integer.to_string()
+    # a dot before each group of three digits
+    |> String.replace(~r/(?<=\d)(?=(\d{3})+$)/, ".")
   end
 
-  @spec format_monetary_amount(nil | binary() | number() | Decimal.t(), any()) ::
-          nonempty_binary()
+  @spec format_monetary_amount(nil | number(), any()) :: nonempty_binary()
   def format_monetary_amount(number, currency \\ "EUR")
   def format_monetary_amount(nil, _currency), do: "-"
 

@@ -221,7 +221,7 @@ defmodule ThreatShield.AI do
 
   # The client module can be replaced in the configuration, e.g. for tests.
   defp open_ai_client() do
-    Application.get_env(:threat_shield, :open_ai_client, OpenAI)
+    Application.get_env(:threat_shield, :open_ai_client, ThreatShield.OpenAIClient)
   end
 
   defp get_content_from_reponse(response, root_key) do

@@ -16,12 +16,14 @@ assess **risks**, and plan **mitigations**. An OpenAI-backed assistant suggests 
   same versions). `mix.exs` requires Elixir `~> 1.20`.
 - **Phoenix** `~> 1.8` with **LiveView** `~> 1.2` — the UI is almost entirely LiveView.
 - **Ecto** + **Postgrex** over **PostgreSQL**.
-- **OpenAI** via the `openai` hex package (`gpt-3.5-turbo`, see `lib/threat_shield/ai.ex`).
+- **OpenAI** via a small HTTP client (`lib/threat_shield/open_ai_client.ex`); the model is
+  `gpt-3.5-turbo`, see `lib/threat_shield/ai.ex`.
 - Assets: **esbuild** + **tailwind**, run through Mix. JS dependencies (`chart.js`,
   `@popperjs/core`) come from `assets/package.json` and need `npm install` in `assets/`
   (Node.js 20, see `.tool-versions`). `choices.js` is listed there but not used.
 - Other: `bcrypt_elixir` (auth), `ex_rated` (rate limiting), `gettext` (i18n),
-  `elixlsx` (Excel export), `swoosh`/`finch` (mail), `timex`, `logger_json`.
+  `elixlsx` (Excel export), `swoosh` (mail), `finch` (HTTP client for OpenAI and mail),
+  `logger_json`.
 
 ## Common commands
 
