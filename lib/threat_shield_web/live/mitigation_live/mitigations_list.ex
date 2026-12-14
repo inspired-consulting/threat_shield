@@ -70,7 +70,7 @@ defmodule ThreatShieldWeb.MitigationLive.MitigationsList do
           }
         >
           <:col :let={mitigation}>
-            {mitigation.name}
+            <.entity_key entity={mitigation} /> {mitigation.name}
           </:col>
           <:col :let={mitigation}><.boolean_status_icon value={mitigation.is_implemented} /></:col>
           <:col :let={mitigation}>
@@ -141,8 +141,8 @@ defmodule ThreatShieldWeb.MitigationLive.MitigationsList do
   end
 
   defp create_mitigation(%User{} = user, %Risk{} = risk, %{name: name, description: desc}) do
-    {:ok, mitigation} =
-      Mitigations.create_mitigation(user, risk, %{name: name, description: desc})
+    attrs = %{name: name, description: desc}
+    {:ok, mitigation} = Mitigations.create_mitigation(user, risk, attrs, auto_key: true)
 
     mitigation
   end

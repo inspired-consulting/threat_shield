@@ -3,6 +3,7 @@ defmodule ThreatShieldWeb.Api.Params do
   Checks the parameters of API requests.
   """
 
+  alias ThreatShield.Keys
   alias ThreatShield.Members.Rights
   alias ThreatShield.Scope
 
@@ -15,7 +16,7 @@ defmodule ThreatShieldWeb.Api.Params do
   @doc """
   Reads the filters and the page of a list request.
 
-  `filters` defines the allowed filters: `:id`, or a list of allowed values (atoms).
+  `filters` defines the allowed filters: `:id`, `:key`, or a list of allowed values (atoms).
   Returns `{:ok, filters, page, page_size}`. An unknown parameter is an error, because the
   client would get unfiltered data otherwise.
   """
@@ -55,6 +56,8 @@ defmodule ThreatShieldWeb.Api.Params do
     do: {:halt, bad_request("The value of #{key} is not valid.")}
 
   defp parse_filter(value, :id), do: parse_id(value)
+  defp parse_filter(value, :key) when is_binary(value), do: {:ok, Keys.normalize(value)}
+  defp parse_filter(_value, :key), do: :error
 
   defp parse_filter(value, allowed) when is_list(allowed) do
     case Enum.find(allowed, &(to_string(&1) == value)) do

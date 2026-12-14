@@ -4,6 +4,7 @@ defmodule ThreatShield.Risks do
   """
 
   import Ecto.Query, warn: false
+  alias ThreatShield.Keys
   alias ThreatShield.Page
   alias ThreatShield.Repo
   alias ThreatShield.Scope
@@ -59,29 +60,34 @@ defmodule ThreatShield.Risks do
     |> Risk.where_organisation(organisation.id)
   end
 
-  def create_risk(%User{id: user_id}, threat_id, attrs \\ %{}) do
+  @doc """
+  Creates a risk. With the option `auto_key: true`, it gets the next key if it has none.
+  """
+  def create_risk(%User{id: user_id}, threat_id, attrs \\ %{}, opts \\ []) do
     Repo.transaction(fn ->
       threat =
         Threat.get(threat_id)
         |> Threat.for_user(user_id, :create_risk)
         |> Repo.one!()
 
-      %Risk{}
+      %Risk{organisation_id: threat.organisation_id}
       |> Risk.changeset(attrs)
       |> Ecto.Changeset.put_assoc(:threat, threat)
-      |> Repo.insert_or_rollback()
+      |> Keys.insert_or_rollback(threat.organisation_id, opts)
     end)
   end
 
   def update_risk(%User{id: user_id}, %Risk{id: risk_id} = risk, attrs) do
     Repo.transaction(fn ->
-      Risk.get(risk_id)
-      |> Risk.for_user(user_id, :edit_risk)
-      |> Repo.one!()
+      %Risk{key: key} =
+        Risk.get(risk_id)
+        |> Risk.for_user(user_id, :edit_risk)
+        |> Repo.one!()
 
-      risk
+      # The given risk can be older than a key that somebody else has set.
+      %Risk{risk | key: key}
       |> Risk.changeset(attrs)
-      |> Repo.update_or_rollback()
+      |> Keys.update_or_rollback()
     end)
   end
 

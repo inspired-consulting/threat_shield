@@ -27,6 +27,7 @@ defmodule ThreatShieldWeb.MitigationLive.MitigationForm do
         phx-change="validate"
         phx-submit="save"
       >
+        <.key_input field={@form[:key]} entity={@mitigation} suggestion={@suggested_key} />
         <.input field={@form[:name]} type="text" label={dgettext("mitigations", "Name")} />
         <.input
           field={@form[:description]}
@@ -78,11 +79,17 @@ defmodule ThreatShieldWeb.MitigationLive.MitigationForm do
 
   @impl true
   def update(%{mitigation: mitigation} = assigns, socket) do
-    changeset = Mitigations.change_mitigation(mitigation)
+    # a new mitigation has no organisation yet, but its risk has one
+    organisation_id = mitigation.organisation_id || assigns.risk.organisation_id
 
     socket
     |> assign(assigns)
-    |> assign_form(changeset)
+    |> assign_form_with_key(
+      assigns.current_user,
+      organisation_id,
+      mitigation,
+      &Mitigations.change_mitigation/2
+    )
     |> ok()
   end
 
@@ -116,7 +123,7 @@ defmodule ThreatShieldWeb.MitigationLive.MitigationForm do
   end
 
   defp save_mitigation(socket, :new_mitigation, mitigation_params) do
-    %{user: user, risk: risk} = socket.assigns
+    %{current_user: user, risk: risk} = socket.assigns
 
     result = Mitigations.create_mitigation(user, risk, mitigation_params)
 

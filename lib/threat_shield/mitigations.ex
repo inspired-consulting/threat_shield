@@ -6,6 +6,7 @@ defmodule ThreatShield.Mitigations do
   import Ecto.Query, warn: false
   alias ThreatShield.Accounts.{User, Organisation}
   alias ThreatShield.Risks.Risk
+  alias ThreatShield.Keys
   alias ThreatShield.Page
   alias ThreatShield.Repo
   alias ThreatShield.Scope
@@ -78,7 +79,7 @@ defmodule ThreatShield.Mitigations do
   end
 
   @doc """
-  Creates a mitigation.
+  Creates a mitigation. With the option `auto_key: true`, it gets the next key if it has none.
 
   ## Examples
 
@@ -89,18 +90,18 @@ defmodule ThreatShield.Mitigations do
       {:error, %Ecto.Changeset{}}
 
   """
-  def create_mitigation(%User{id: user_id}, %Risk{id: risk_id}, attrs \\ %{}) do
+  def create_mitigation(%User{id: user_id}, %Risk{id: risk_id}, attrs \\ %{}, opts \\ []) do
     Repo.transaction(fn ->
       risk =
         Risk.get(risk_id)
         |> Risk.for_user(user_id, :create_mitigation)
         |> Repo.one!()
 
-      %Mitigation{}
+      %Mitigation{organisation_id: risk.organisation_id}
       |> Mitigation.changeset(attrs)
       |> update_implementation_status()
       |> Ecto.Changeset.put_assoc(:risk, risk)
-      |> Repo.insert_or_rollback()
+      |> Keys.insert_or_rollback(risk.organisation_id, opts)
     end)
   end
 
@@ -117,12 +118,14 @@ defmodule ThreatShield.Mitigations do
 
   """
   def update_mitigation(%User{id: user_id}, %Mitigation{id: mitigation_id}, attrs) do
-    Mitigation.get(mitigation_id)
-    |> Mitigation.for_user(user_id, :edit_mitigation)
-    |> Repo.one!()
-    |> Mitigation.changeset(attrs)
-    |> update_implementation_status()
-    |> Repo.update()
+    Repo.transaction(fn ->
+      Mitigation.get(mitigation_id)
+      |> Mitigation.for_user(user_id, :edit_mitigation)
+      |> Repo.one!()
+      |> Mitigation.changeset(attrs)
+      |> update_implementation_status()
+      |> Keys.update_or_rollback()
+    end)
   end
 
   @doc """

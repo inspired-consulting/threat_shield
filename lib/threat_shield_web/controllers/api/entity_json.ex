@@ -12,7 +12,7 @@ defmodule ThreatShieldWeb.Api.EntityJSON do
   alias ThreatShield.Components.Component
   alias ThreatShield.Threats.Threat
 
-  @base ~w(id name description)a
+  @base ~w(id key name description)a
 
   def data(%Organisation{} = organisation),
     do: fields(organisation, ~w(id name location attributes)a)

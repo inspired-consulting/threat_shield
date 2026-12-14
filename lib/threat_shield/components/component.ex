@@ -4,6 +4,7 @@ defmodule ThreatShield.Components.Component do
 
   alias ThreatShield.Accounts.Organisation
   alias ThreatShield.DynamicAttribute
+  alias ThreatShield.Keys
 
   @attributes [
     %DynamicAttribute{
@@ -50,6 +51,7 @@ defmodule ThreatShield.Components.Component do
 
   schema "components" do
     field :attributes, :map, default: %{}
+    field :key, :string
     field :name, :string
     field :description, :string
     belongs_to :organisation, ThreatShield.Accounts.Organisation
@@ -63,7 +65,8 @@ defmodule ThreatShield.Components.Component do
   @doc false
   def changeset(component, attrs) do
     component
-    |> cast(attrs, [:name, :description, :attributes])
+    |> cast(attrs, [:key, :name, :description, :attributes])
+    |> Keys.validate()
     |> validate_required([:name, :description])
     |> validate_length(:name, max: 60)
     |> validate_length(:description, max: 4000)

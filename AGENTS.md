@@ -159,6 +159,12 @@ route through `run_task/2` so quotas are respected.
 The OpenAI client module is read from the configuration (`:open_ai_client`). Call OpenAI
 only through `ThreatShield.AI`, so that tests can replace the client.
 
+### Keys
+
+Entities have an optional readable key (`R-01`), see `docs/specs/data-model.md`. Save entities with
+`Keys.insert_or_rollback/3` and `Keys.update_or_rollback/1` instead of the functions of `Repo`, so
+that the key is counted.
+
 ### Other notable modules
 
 - `lib/threat_shield/dynamic_attribute.ex` — organisations/components carry flexible

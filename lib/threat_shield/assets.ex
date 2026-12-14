@@ -4,6 +4,7 @@ defmodule ThreatShield.Assets do
   """
 
   import Ecto.Query, warn: false
+  alias ThreatShield.Keys
   alias ThreatShield.Page
   alias ThreatShield.Repo
   alias ThreatShield.Scope
@@ -86,10 +87,14 @@ defmodule ThreatShield.Assets do
     |> update_overall_criticality()
   end
 
+  @doc """
+  Creates an asset. With the option `auto_key: true`, it gets the next key if it has none.
+  """
   def create_asset(
         %User{id: user_id},
         %Organisation{id: org_id} = organisation,
-        attrs \\ %{}
+        attrs \\ %{},
+        opts \\ []
       ) do
     changeset =
       %Asset{organisation: organisation}
@@ -103,27 +108,28 @@ defmodule ThreatShield.Assets do
 
       check_related_component_in_asset_changeset(changeset, org_id)
 
-      Repo.insert_or_rollback(changeset)
+      Keys.insert_or_rollback(changeset, org_id, opts)
       |> Repo.reload!()
       |> Repo.preload(:component)
     end)
   end
 
   def update_asset(%User{id: user_id}, %Asset{id: asset_id} = asset, attrs) do
-    changeset =
-      asset
-      |> Asset.changeset(attrs)
-      |> update_overall_criticality()
-
     Repo.transaction(fn ->
-      %Asset{organisation_id: org_id} =
+      %Asset{organisation_id: org_id, key: key} =
         Asset.get(asset_id)
         |> Asset.for_user(user_id, :edit_asset)
         |> Repo.one!()
 
+      # The given asset can be older than a key that somebody else has set.
+      changeset =
+        %Asset{asset | key: key}
+        |> Asset.changeset(attrs)
+        |> update_overall_criticality()
+
       check_related_component_in_asset_changeset(changeset, org_id)
 
-      Repo.update_or_rollback(changeset)
+      Keys.update_or_rollback(changeset)
       |> Repo.reload!()
       |> Repo.preload(:component)
     end)
@@ -143,15 +149,17 @@ defmodule ThreatShield.Assets do
   defp check_related_component_in_asset_changeset(_, _org_id), do: nil
 
   @doc """
-  Creates an asset with the given name and description for the scope: for its
+  Creates an asset with the given name and description, and the next key, for the scope: for its
   organisation and, if the scope has one, for its component.
   """
   def add_asset_with_name_and_description(%Scope{} = scope, name, description) do
-    create_asset(scope.user, scope.organisation, %{
+    attrs = %{
       name: name,
       description: description,
       component_id: scope.component && scope.component.id
-    })
+    }
+
+    create_asset(scope.user, scope.organisation, attrs, auto_key: true)
   end
 
   defp update_overall_criticality(%Ecto.Changeset{} = asset_cs) do

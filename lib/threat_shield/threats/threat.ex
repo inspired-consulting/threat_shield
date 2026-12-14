@@ -5,6 +5,7 @@ defmodule ThreatShield.Threats.Threat do
   alias ThreatShield.Accounts.Organisation
   alias ThreatShield.Components.Component
   alias ThreatShield.Assets.Asset
+  alias ThreatShield.Keys
 
   @moduledoc """
   A threat is a potential danger to an organisation, a component or an asset.
@@ -12,6 +13,7 @@ defmodule ThreatShield.Threats.Threat do
 
   schema "threats" do
     field :description, :string
+    field :key, :string
     field :name, :string
 
     belongs_to :organisation, Organisation
@@ -26,7 +28,8 @@ defmodule ThreatShield.Threats.Threat do
   @doc false
   def changeset(threat, attrs) do
     threat
-    |> cast(attrs, [:name, :description, :component_id, :asset_id])
+    |> cast(attrs, [:key, :name, :description, :component_id, :asset_id])
+    |> Keys.validate()
     |> validate_required([:organisation, :name, :description])
     |> validate_length(:name, max: 60)
     |> validate_length(:description, max: 4000)

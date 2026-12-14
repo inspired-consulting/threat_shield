@@ -28,6 +28,7 @@ defmodule ThreatShield.Exporters.ExcelExporter do
 
   def sheet_with_components(components) do
     columns = [
+      [title: "Key", width: 15, content: & &1.key],
       [title: "Name", width: 50, content: & &1.name],
       [title: "Description", width: 200, content: & &1.description]
     ]
@@ -37,6 +38,7 @@ defmodule ThreatShield.Exporters.ExcelExporter do
 
   def sheet_with_threats(threats) do
     columns = [
+      [title: "Key", width: 15, content: & &1.key],
       [title: "Name", width: 50, content: & &1.name],
       [title: "System", width: 25, content: &component_name/1],
       [title: "Asset", width: 25, content: &asset_name/1],
@@ -48,6 +50,7 @@ defmodule ThreatShield.Exporters.ExcelExporter do
 
   def sheet_with_assets(assets) do
     colums = [
+      [title: "Key", width: 15, content: & &1.key],
       [title: "Name", width: 50, content: & &1.name],
       [title: "System", width: 25, content: &component_name/1],
       [title: "Criticality Loss", width: 25, content: & &1.criticality_loss],
@@ -62,6 +65,7 @@ defmodule ThreatShield.Exporters.ExcelExporter do
 
   def sheet_with_risks(risks) do
     colums = [
+      [title: "Key", width: 15, content: & &1.key],
       [title: "Name", width: 50, content: & &1.name],
       [title: "Threat", width: 25, content: &threat_name/1],
       [title: "Severity", width: 25, content: & &1.severity],
@@ -76,6 +80,7 @@ defmodule ThreatShield.Exporters.ExcelExporter do
 
   def sheet_with_mitigations(mitigations) do
     columns = [
+      [title: "Key", width: 15, content: & &1.key],
       [title: "Name", width: 50, content: & &1.name],
       [title: "Risk", width: 50, content: &risk_name/1],
       [title: "Description", width: 200, content: & &1.description]

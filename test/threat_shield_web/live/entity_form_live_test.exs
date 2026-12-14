@@ -77,6 +77,33 @@ defmodule ThreatShieldWeb.EntityFormLiveTest do
     assert component.organisation_id == organisation.id
   end
 
+  test "suggests a key for a new entity, and locks it afterwards",
+       %{conn: conn, threat: threat, risk: risk, org_path: org_path} do
+    threat_path = "#{org_path}/threats/#{threat.id}"
+    {:ok, view, _html} = live(conn, "#{threat_path}/risks/new")
+    assert has_element?(view, ~s(#risk-form input[name="risk[key]"][value="R-01"]))
+
+    view |> form("#risk-form", risk: %{name: "Claims", description: "Text"}) |> render_submit()
+
+    assert_patch(view, threat_path)
+    assert render(view) =~ "R-01"
+    assert %Risk{key: "R-01"} = claims = Repo.get_by!(Risk, name: "Claims")
+
+    {:ok, view, html} = live(conn, "#{threat_path}/risks/#{claims.id}/edit")
+    assert html =~ "R-01"
+    assert has_element?(view, ~s(#risk-form input[name="risk[key]"][disabled]))
+    view |> form("#risk-form", risk: %{name: "Lawsuits"}) |> render_submit()
+    assert %Risk{key: "R-01", name: "Lawsuits"} = Repo.reload!(claims)
+
+    # an existing entity without a key shows the suggestion only as an example
+    {:ok, view, _html} = live(conn, "#{threat_path}/risks/#{risk.id}/edit")
+    assert has_element?(view, ~s(#risk-form input[name="risk[key]"][placeholder="R-02"]))
+    refute has_element?(view, ~s(#risk-form input[name="risk[key]"][value]))
+
+    html = view |> form("#risk-form", risk: %{key: "R-01"}) |> render_submit()
+    assert html =~ "is already used"
+  end
+
   test "creates an asset from the assets list",
        %{conn: conn, organisation: organisation, org_path: org_path} do
     {:ok, view, _html} = live(conn, org_path)

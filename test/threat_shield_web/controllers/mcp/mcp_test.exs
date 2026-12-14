@@ -263,6 +263,20 @@ defmodule ThreatShieldWeb.McpTest do
       end
     end
 
+    test "set keys and filter by them", %{secret: secret} do
+      arguments = %{name: "New", description: "Text", key: "a-9"}
+      assert {:ok, %{"key" => "A-9", "id" => id}} = call(secret, "create_asset", arguments)
+
+      assert {:ok, %{"data" => [%{"id" => ^id}]}} =
+               call(secret, "list_entities", %{kind: "asset", key: "A-9"})
+
+      assert {:error, "The value of key is not valid."} =
+               call(secret, "list_entities", %{kind: "asset", key: 9})
+
+      assert {:error, text} = call(secret, "update_asset", %{id: id, key: "A-10"})
+      assert text =~ "cannot be changed"
+    end
+
     test "explain wrong arguments", %{secret: secret} do
       for {tool, arguments, expected} <- [
             {"list_entities", %{}, "Missing arguments: kind"},
