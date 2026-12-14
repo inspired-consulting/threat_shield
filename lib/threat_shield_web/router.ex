@@ -106,6 +106,7 @@ defmodule ThreatShieldWeb.Router do
       on_mount: [{ThreatShieldWeb.UserAuth, :ensure_authenticated}] do
       live "/users/settings", UserSettingsLive, :edit
       live "/users/settings/confirm_email/:token", UserSettingsLive, :confirm_email
+      live "/users/api-tokens", ApiTokensLive.Index, :index
 
       live "/organisations", OrganisationLive.MyOrganisations, :index
       live "/organisations/new", OrganisationLive.MyOrganisations, :new
@@ -114,8 +115,6 @@ defmodule ThreatShieldWeb.Router do
 
       live "/organisations/:org_id/members", MembersLive.Index, :index
       live "/organisations/:org_id/members/new", MembersLive.Index, :new_invite
-
-      live "/organisations/:org_id/api-tokens", ApiTokensLive.Index, :index
 
       live "/organisations/:org_id/risk-board", RiskLive.RiskBoard, :show
 

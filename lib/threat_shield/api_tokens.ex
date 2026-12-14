@@ -5,18 +5,18 @@ defmodule ThreatShield.ApiTokens do
 
   import Ecto.Query, warn: false
 
-  alias ThreatShield.Accounts.{Membership, Organisation, User}
+  alias ThreatShield.Accounts.{Membership, User}
   alias ThreatShield.ApiTokens.ApiToken
   alias ThreatShield.Repo
   alias ThreatShield.Scope
 
   @doc """
-  Returns the tokens of the user for the organisation, also the expired ones.
+  Returns the tokens of the user for all organisations, also the expired ones.
   """
-  def list_tokens(%User{id: user_id}, %Organisation{id: org_id}) do
+  def list_tokens(%User{id: user_id}) do
     ApiToken.from()
     |> ApiToken.for_user(user_id)
-    |> ApiToken.for_organisation(org_id)
+    |> ApiToken.with_organisation()
     |> order_by([api_token: t], desc: t.id)
     |> Repo.all()
   end
@@ -24,21 +24,27 @@ defmodule ThreatShield.ApiTokens do
   def change_token(attrs \\ %{}), do: ApiToken.changeset(%ApiToken{}, attrs)
 
   @doc """
-  Creates a token for the user and the organisation. Every member may do this, because a
-  token never has more rights than its user.
+  Creates a token for the user and the organisation with the given `organisation_id`. Every
+  member may do this, because a token never has more rights than its user.
 
   Returns `{:ok, token, secret}`. The secret cannot be read again later.
   """
-  def create_token(%User{id: user_id}, %Organisation{id: org_id}, attrs) do
-    membership = Repo.get_by!(Membership, user_id: user_id, organisation_id: org_id)
-
-    {secret, changeset} =
-      %ApiToken{membership_id: membership.id}
-      |> ApiToken.changeset(attrs)
-      |> ApiToken.put_secret()
+  def create_token(%User{} = user, attrs) do
+    {secret, changeset} = attrs |> change_token() |> put_membership(user) |> ApiToken.put_secret()
 
     with {:ok, token} <- Repo.insert(changeset) do
       {:ok, token, secret}
+    end
+  end
+
+  defp put_membership(%Ecto.Changeset{valid?: false} = changeset, _user), do: changeset
+
+  defp put_membership(changeset, %User{id: user_id}) do
+    org_id = Ecto.Changeset.get_field(changeset, :organisation_id)
+
+    case Repo.get_by(Membership, user_id: user_id, organisation_id: org_id) do
+      nil -> Ecto.Changeset.add_error(changeset, :organisation_id, "is invalid")
+      membership -> Ecto.Changeset.put_change(changeset, :membership_id, membership.id)
     end
   end
 

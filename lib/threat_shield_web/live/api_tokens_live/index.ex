@@ -1,6 +1,6 @@
 defmodule ThreatShieldWeb.ApiTokensLive.Index do
   @moduledoc """
-  Lists, creates, and revokes the API tokens of the current user for an organisation.
+  Lists, creates, and revokes the API tokens of the current user.
   """
   use ThreatShieldWeb, :live_view
 
@@ -9,24 +9,19 @@ defmodule ThreatShieldWeb.ApiTokensLive.Index do
   alias ThreatShield.Organisations
 
   import ThreatShieldWeb.FormHelpers, only: [assign_form: 2]
-  import ThreatShieldWeb.Helpers, only: [add_breadcrumbs: 2, convert_date: 1]
+  import ThreatShieldWeb.Helpers, only: [convert_date: 1]
 
   @impl true
-  def mount(%{"org_id" => org_id}, _session, socket) do
-    organisation = Organisations.get_organisation!(socket.assigns.current_user, org_id)
+  def mount(_params, _session, socket) do
+    organisations = Organisations.list_organisations(socket.assigns.current_user)
 
     socket
     |> assign(:page_title, "API tokens")
-    |> assign(:organisation, organisation)
+    |> assign(:organisation_options, organisation_options(organisations))
     |> assign(:new_secret, nil)
     |> assign_tokens()
-    |> assign_form(ApiTokens.change_token())
+    |> assign_new_form()
     |> ok()
-  end
-
-  @impl true
-  def handle_params(_params, url, socket) do
-    socket |> add_breadcrumbs(url) |> noreply()
   end
 
   @impl true
@@ -36,14 +31,12 @@ defmodule ThreatShieldWeb.ApiTokensLive.Index do
   end
 
   def handle_event("save", %{"api_token" => params}, socket) do
-    %{current_user: user, organisation: organisation} = socket.assigns
-
-    case ApiTokens.create_token(user, organisation, params) do
+    case ApiTokens.create_token(socket.assigns.current_user, params) do
       {:ok, _token, secret} ->
         socket
         |> assign(:new_secret, secret)
         |> assign_tokens()
-        |> assign_form(ApiTokens.change_token())
+        |> assign_new_form()
         |> noreply()
 
       {:error, changeset} ->
@@ -59,8 +52,24 @@ defmodule ThreatShieldWeb.ApiTokensLive.Index do
   end
 
   defp assign_tokens(socket) do
-    %{current_user: user, organisation: organisation} = socket.assigns
-    assign(socket, :tokens, ApiTokens.list_tokens(user, organisation))
+    assign(socket, :tokens, ApiTokens.list_tokens(socket.assigns.current_user))
+  end
+
+  # The only organisation is selected already. With several, the user has to choose.
+  defp assign_new_form(socket) do
+    attrs =
+      case socket.assigns.organisation_options do
+        [{_name, id}] -> %{organisation_id: id}
+        _ -> %{}
+      end
+
+    changeset = ApiTokens.change_token(attrs)
+    # no error messages before the first input
+    assign_form(socket, %{changeset | errors: [], valid?: true})
+  end
+
+  defp organisation_options(organisations) do
+    organisations |> Enum.map(&{&1.name, &1.id}) |> Enum.sort()
   end
 
   defp expired?(%ApiToken{expires_at: expires_at}),

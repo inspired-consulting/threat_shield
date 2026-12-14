@@ -8,8 +8,9 @@ described in the OpenAPI document at `/api/v1/openapi.json`, which is public.
 
 See [ADR 0002](../adr/0002-personal-api-tokens.md) for the decision.
 
-- Every member creates tokens for an organisation on the page "API tokens", which is in the
-  menu of the organisation page. A user sees and revokes only their own tokens.
+- A user manages their tokens for all organisations on the page "API tokens" in the user menu
+  (`/users/api-tokens`). Every member of an organisation can create tokens for it. Nobody sees
+  the tokens of other users.
 - A token has a name, an access level (read only, or read and write), and a validity of 30,
   90, or 365 days. The app shows the token once, after it is created.
 - A token is invalid when it is expired or revoked, or when the user leaves the organisation.
