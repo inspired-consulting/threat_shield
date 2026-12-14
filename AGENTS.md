@@ -54,26 +54,29 @@ installed (`asdf install`). Run `mix deps.get` when `mix.lock` has changed.
 ### Domain model (the core hierarchy)
 
 ```
-Organisation ──< System ──< Asset
-      │            │           │
-      └──< Threat <┘<──────────┘     (a Threat may belong to a System and/or an Asset)
+Organisation ──< Component ──< Asset
+      │              │            │
+      └───< Threat <─┘<───────────┘  (a Threat may belong to a Component and/or an Asset)
               └──< Risk ──< Mitigation
 ```
 
+A **system** is a component without a parent. The pages say "System", the code says `Component`;
+see `docs/specs/data-model.md`.
+
 - **Contexts** live at `lib/threat_shield/<context>.ex` (e.g. `threats.ex`, `assets.ex`,
-  `risks.ex`, `mitigations.ex`, `systems.ex`, `organisations.ex`, `members.ex`,
+  `risks.ex`, `mitigations.ex`, `components.ex`, `organisations.ex`, `members.ex`,
   `accounts.ex`). These are the public API for business logic.
 - **Schemas** live under `lib/threat_shield/<context>/<entity>.ex`
   (e.g. `threats/threat.ex`). Schemas also host **composable Ecto query helpers**
-  (`from/0`, `for_user/2`, `with_system/1`, `where_organisation/2`, …) which contexts
+  (`from/0`, `for_user/2`, `with_component/1`, `where_organisation/2`, …) which contexts
   pipe together. Follow this pattern when adding queries — put the query builders on the
   schema module, compose them in the context.
 
 ### Scope — the central access-control value
 
 `ThreatShield.Scope` (`lib/threat_shield/scope.ex`) is a struct carrying the current
-`user`, `organisation`, `membership`, and the relevant `system` / `asset` / `threat`.
-It is built per-request (`Scope.for/2`, `Scope.for_system/3`, `Scope.for_asset/3`, …),
+`user`, `organisation`, `membership`, and the relevant `component` / `asset` / `threat`.
+It is built per-request (`Scope.for/2`, `Scope.for_component/3`, `Scope.for_asset/3`, …),
 threaded through LiveViews and contexts, and is how the app scopes data and permissions to
 the acting user. Prefer passing a `Scope` rather than loose ids.
 
@@ -102,7 +105,7 @@ schema — security is in the query, not just the UI.
 - **Do not cast foreign keys from parameters** (`organisation_id`, `risk_id`, …). Load the
   parent with `for_user/3` and set it with `put_assoc`.
 - **Check references against the organisation.** When an entity points to another one
-  (a threat to a system or an asset), verify that both belong to the same organisation;
+  (a threat to a component or an asset), verify that both belong to the same organisation;
   see `Threats.create_threat/3`.
 - **Organisation rights go through `Rights`, never through `RBAC`.** `RBAC` returns false
   for every organisation right.
@@ -112,7 +115,7 @@ schema — security is in the query, not just the UI.
 ### Web layer
 
 - `lib/threat_shield_web/live/<entity>_live/` — LiveViews, one folder per entity
-  (`threat_live`, `risk_live`, `asset_live`, `system_live`, `organisation_live`,
+  (`threat_live`, `risk_live`, `asset_live`, `component_live`, `organisation_live`,
   `members_live`, `mitigation_live`, `admin_live`). `*_details.ex` modules are the main
   show/edit screens, `*_list.ex` and `*_form.ex` are LiveComponents used by them.
   `risk_live/risk_board.ex` is the risk board.
@@ -127,7 +130,7 @@ schema — security is in the query, not just the UI.
   - `delete_menu_item/1` and `edit_menu_item/1` in `ts_components.ex` — the entries of the
     context menu on detail pages.
 - `lib/threat_shield_web/router.ex` — routes are deeply nested by the domain hierarchy
-  (`/organisations/:org_id/systems/:sys_id/threats/:threat_id/risks/:risk_id/...`).
+  (`/organisations/:org_id/components/:component_id/threats/:threat_id/risks/:risk_id/...`).
   Auth via `live_session` blocks: `redirect_if_user_is_authenticated`,
   `require_authenticated_user`, `platform_admin`, `current_user`.
 - `lib/threat_shield_web/user_auth.ex` — session auth + LiveView `on_mount` hooks.
@@ -144,7 +147,7 @@ organisations of the user. When you add a field to an entity, add it to `EntityJ
 
 ### AI integration
 
-`ThreatShield.AI` builds prompts from the domain objects (organisation/system/asset
+`ThreatShield.AI` builds prompts from the domain objects (organisation/component/asset
 descriptions) and asks OpenAI for JSON suggestions. Every AI call goes through
 `AI.run_task/2`, which checks the right `:use_ai` and the **quotas** of the organisation and
 the user (`Quotas.QuotaManager.use_quota/6`, `ai_requests_per_month`), records the usage, and
@@ -158,7 +161,7 @@ only through `ThreatShield.AI`, so that tests can replace the client.
 
 ### Other notable modules
 
-- `lib/threat_shield/dynamic_attribute.ex` — organisations/systems carry flexible
+- `lib/threat_shield/dynamic_attribute.ex` — organisations/components carry flexible
   attributes stored as a JSON `:map` field. The example values are static.
 - `lib/threat_shield/exporters/excel_exporter.ex` — Excel export (`/exports/excel`).
 - `lib/threat_shield/analytics/risk_analytics.ex` — risk analytics for the risk board.

@@ -4,7 +4,7 @@ defmodule ThreatShield.AI do
   alias ThreatShield.Assets.Asset
   alias ThreatShield.Risks.Risk
   alias ThreatShield.Mitigations.Mitigation
-  alias ThreatShield.Systems.System
+  alias ThreatShield.Components.Component
   alias ThreatShield.Scope
   alias ThreatShield.Quotas.QuotaManager
 
@@ -82,11 +82,11 @@ defmodule ThreatShield.AI do
 
   def suggest_assets(%Scope{} = scope) do
     case scope do
-      %{system: %System{} = system} ->
-        suggest(:assets, system.organisation, system.assets,
+      %{component: %Component{} = component} ->
+        suggest(:assets, component.organisation, component.assets,
           info:
             "  Assets are valuable resources or data for a particular system, that need to be protected.\n",
-          focus: ~s( The assets should be specific to the system "#{system.name}".)
+          focus: ~s( The assets should be specific to the system "#{component.name}".)
         )
 
       %{organisation: %Organisation{} = organisation} ->
@@ -97,10 +97,10 @@ defmodule ThreatShield.AI do
   def suggest_threats(%Scope{} = scope) do
     # order is important here, as the most specific scope should be matched first
     case scope do
-      %{asset: %Asset{} = asset, system: %System{} = system} ->
+      %{asset: %Asset{} = asset, component: %Component{} = component} ->
         suggest(:threats, asset.organisation, asset.threats,
           focus:
-            " The threats should be specific to the system the system '#{system.name}'  and the asset '#{asset.name}'"
+            " The threats should be specific to the system the system '#{component.name}'  and the asset '#{asset.name}'"
         )
 
       %{asset: %Asset{} = asset} ->
@@ -108,9 +108,9 @@ defmodule ThreatShield.AI do
           focus: " The threats should be specific to the asset '#{asset.name}'"
         )
 
-      %{system: %System{} = system} ->
-        suggest(:threats, system.organisation, system.threats,
-          focus: " The threats should be specific to the system '#{system.name}'"
+      %{component: %Component{} = component} ->
+        suggest(:threats, component.organisation, component.threats,
+          focus: " The threats should be specific to the system '#{component.name}'"
         )
 
       %{organisation: %Organisation{} = organisation} ->
@@ -125,19 +125,19 @@ defmodule ThreatShield.AI do
   end
 
   def suggest_mitigations_for_risk(%Scope{} = _scope, %Risk{} = risk) do
-    system_exclusivity =
-      if is_nil(risk.threat.system) do
+    component_exclusivity =
+      if is_nil(risk.threat.component) do
         ""
       else
         """
-        The only relvant system in this context is "#{risk.threat.system.name}".
+        The only relvant system in this context is "#{risk.threat.component.name}".
         """
       end
 
     suggest(:mitigations, risk.threat.organisation, risk.mitigations,
       focus:
         ~s( The mitigations should relate exclusively to the risk "#{risk.name}" and the threat "#{risk.threat.name}".),
-      extra: system_exclusivity
+      extra: component_exclusivity
     )
   end
 

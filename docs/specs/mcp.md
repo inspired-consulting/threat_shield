@@ -29,7 +29,7 @@ Before you connect a client, note:
 | `list_entities`, `get_entity`                | every token                                      |
 | `create_<kind>`, `update_<kind>`             | tokens with write access of owners and editors   |
 
-`<kind>` is `system`, `asset`, `threat`, `risk`, or `mitigation`. The fields, filters, and rules
+`<kind>` is `component`, `asset`, `threat`, `risk`, or `mitigation`. The fields, filters, and rules
 are the same as in the REST API, and nothing can be deleted. Two things differ, because AI
 models make such mistakes: an unknown argument is an error, and `null` as a filter is ignored.
 

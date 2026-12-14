@@ -1,6 +1,6 @@
 defmodule ThreatShield.DynamicAttribute do
   @moduledoc """
-  An additional attribute of an organisation or a system.
+  An additional attribute of an organisation or a component.
 
   The values are stored in a map. `sample_values` are shown as examples in the forms.
   """

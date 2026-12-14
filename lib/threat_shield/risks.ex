@@ -18,7 +18,7 @@ defmodule ThreatShield.Risks do
     |> Risk.preload_threat()
     |> Risk.preload_membership()
     |> Risk.with_organisation()
-    |> Risk.with_org_systems()
+    |> Risk.with_org_components()
     |> Risk.with_mitigations()
     |> Repo.one!()
   end

@@ -1,11 +1,11 @@
-defmodule ThreatShieldWeb.SystemLive.SystemForm do
+defmodule ThreatShieldWeb.ComponentLive.ComponentForm do
   use ThreatShieldWeb, :live_component
 
   import ThreatShieldWeb.FormHelpers
 
-  alias ThreatShield.Systems
+  alias ThreatShield.Components
 
-  import ThreatShield.Systems.System, only: [attributes: 0]
+  import ThreatShield.Components.Component, only: [attributes: 0]
 
   @impl true
   def render(assigns) do
@@ -21,7 +21,7 @@ defmodule ThreatShieldWeb.SystemLive.SystemForm do
 
       <.simple_form
         for={@form}
-        id="system-form"
+        id="component-form"
         phx-target={@myself}
         phx-change="validate"
         phx-submit="save"
@@ -52,12 +52,12 @@ defmodule ThreatShieldWeb.SystemLive.SystemForm do
   end
 
   @impl true
-  def update(%{system: system} = assigns, socket) do
+  def update(%{component: component} = assigns, socket) do
     changeset =
-      Systems.change_system(system)
+      Components.change_component(component)
 
     attribute_map =
-      case system.attributes do
+      case component.attributes do
         nil -> Map.new()
         map -> map
       end
@@ -70,19 +70,23 @@ defmodule ThreatShieldWeb.SystemLive.SystemForm do
   end
 
   @impl true
-  def handle_event("validate", %{"system" => system_params}, socket) do
+  def handle_event("validate", %{"component" => component_params}, socket) do
     changeset =
-      socket.assigns.system
-      |> Systems.change_system(system_params)
+      socket.assigns.component
+      |> Components.change_component(component_params)
       |> Map.put(:action, :validate)
 
     {:noreply, assign_form(socket, changeset)}
   end
 
-  def handle_event("save", %{"system" => system_params} = params, socket) do
+  def handle_event("save", %{"component" => component_params} = params, socket) do
     attributes = extract_attributes_from_params(params)
 
-    save_system(socket, socket.assigns.action, Map.put(system_params, "attributes", attributes))
+    save_component(
+      socket,
+      socket.assigns.action,
+      Map.put(component_params, "attributes", attributes)
+    )
   end
 
   defp extract_attributes_from_params(params) do
@@ -91,30 +95,30 @@ defmodule ThreatShieldWeb.SystemLive.SystemForm do
     |> Map.new()
   end
 
-  defp save_system(socket, :edit_system, system_params) do
+  defp save_component(socket, :edit_component, component_params) do
     user = socket.assigns.current_user
 
-    result = Systems.update_system(user, socket.assigns.system, system_params)
+    result = Components.update_component(user, socket.assigns.component, component_params)
 
     socket
     |> handle_save_result(result, __MODULE__, "System updated successfully")
     |> noreply()
   end
 
-  defp save_system(socket, :new_system, system_params) do
+  defp save_component(socket, :new_component, component_params) do
     user = socket.assigns.current_user
     organisation = socket.assigns.organisation
 
-    result = Systems.create_system(user, organisation, system_params)
+    result = Components.create_component(user, organisation, component_params)
     socket = handle_save_result(socket, result, __MODULE__, "System created successfully")
 
-    with {:ok, system} <- result do
-      notify_systems_list(id: socket.assigns.parent_id, added_system: system)
+    with {:ok, component} <- result do
+      notify_components_list(id: socket.assigns.parent_id, added_component: component)
     end
 
     noreply(socket)
   end
 
-  defp notify_systems_list(msg),
-    do: send_update(self(), ThreatShieldWeb.SystemLive.SystemsList, msg)
+  defp notify_components_list(msg),
+    do: send_update(self(), ThreatShieldWeb.ComponentLive.ComponentsList, msg)
 end

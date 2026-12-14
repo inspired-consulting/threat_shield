@@ -36,18 +36,18 @@ defmodule ThreatShield.AssetsTest do
       assert %Threat{asset_id: nil} = Repo.get(Threat, threat.id)
     end
 
-    test "a system of another organisation is rejected, also for a member of both organisations" do
+    test "a component of another organisation is rejected, also for a member of both organisations" do
       user = AccountsFixtures.user_fixture()
       organisation = OrganisationsFixtures.organisation_fixture(user)
       other_organisation = OrganisationsFixtures.organisation_fixture(user)
 
-      {:ok, foreign_system} =
-        ThreatShield.Systems.create_system(user, other_organisation, %{
-          name: "some system",
+      {:ok, foreign_component} =
+        ThreatShield.Components.create_component(user, other_organisation, %{
+          name: "some component",
           description: "some description"
         })
 
-      attrs = %{name: "some name", description: "text", system_id: foreign_system.id}
+      attrs = %{name: "some name", description: "text", component_id: foreign_component.id}
 
       assert_raise Ecto.NoResultsError, fn ->
         Assets.create_asset(user, organisation, attrs)
@@ -59,7 +59,7 @@ defmodule ThreatShield.AssetsTest do
         Assets.update_asset(user, Assets.get_asset!(user, asset.id), attrs)
       end
 
-      assert Repo.get!(Asset, asset.id).system_id == nil
+      assert Repo.get!(Asset, asset.id).component_id == nil
     end
 
     test "create and update calculate the overall criticality" do

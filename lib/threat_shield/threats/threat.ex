@@ -3,11 +3,11 @@ defmodule ThreatShield.Threats.Threat do
   import Ecto.Changeset
 
   alias ThreatShield.Accounts.Organisation
-  alias ThreatShield.Systems.System
+  alias ThreatShield.Components.Component
   alias ThreatShield.Assets.Asset
 
   @moduledoc """
-  A threat is a potential danger to an organisation, a system or an asset.
+  A threat is a potential danger to an organisation, a component or an asset.
   """
 
   schema "threats" do
@@ -15,7 +15,7 @@ defmodule ThreatShield.Threats.Threat do
     field :name, :string
 
     belongs_to :organisation, Organisation
-    belongs_to :system, System
+    belongs_to :component, Component
     belongs_to :asset, Asset
 
     has_many :risks, ThreatShield.Risks.Risk
@@ -26,7 +26,7 @@ defmodule ThreatShield.Threats.Threat do
   @doc false
   def changeset(threat, attrs) do
     threat
-    |> cast(attrs, [:name, :description, :system_id, :asset_id])
+    |> cast(attrs, [:name, :description, :component_id, :asset_id])
     |> validate_required([:organisation, :name, :description])
     |> validate_length(:name, max: 60)
     |> validate_length(:description, max: 4000)
@@ -74,9 +74,9 @@ defmodule ThreatShield.Threats.Threat do
     |> where([threat: t], t.asset_id == ^asset_id)
   end
 
-  def where_system(query, system_id) do
+  def where_component(query, component_id) do
     query
-    |> where([threat: t], t.system_id == ^system_id)
+    |> where([threat: t], t.component_id == ^component_id)
   end
 
   def with_organisation(query) do
@@ -95,10 +95,10 @@ defmodule ThreatShield.Threats.Threat do
     |> preload([organisation: o, risks: r], organisation: o, risks: r)
   end
 
-  def with_system(query) do
+  def with_component(query) do
     query
-    |> join(:left, [threat: t], assoc(t, :system), as: :system)
-    |> preload([system: s], system: s)
+    |> join(:left, [threat: t], assoc(t, :component), as: :component)
+    |> preload([component: s], component: s)
   end
 
   def with_asset(query) do
@@ -107,10 +107,10 @@ defmodule ThreatShield.Threats.Threat do
     |> preload([asset: a], asset: a)
   end
 
-  def with_org_systems(query) do
+  def with_org_components(query) do
     query
-    |> join(:left, [organisation: o], assoc(o, :systems), as: :systems)
-    |> preload([organisation: o, systems: s], organisation: {o, systems: s})
+    |> join(:left, [organisation: o], assoc(o, :components), as: :components)
+    |> preload([organisation: o, components: s], organisation: {o, components: s})
   end
 
   def with_org_assets(query) do

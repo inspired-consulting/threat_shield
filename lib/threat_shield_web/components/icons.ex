@@ -107,7 +107,7 @@ defmodule ThreatShieldWeb.Icons do
 
   attr :class, :string, default: nil
 
-  def system_icon(assigns) do
+  def component_icon(assigns) do
     ~H"""
     <svg class={@class} viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
       <path

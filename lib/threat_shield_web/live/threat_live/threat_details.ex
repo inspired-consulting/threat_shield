@@ -7,7 +7,7 @@ defmodule ThreatShieldWeb.ThreatLive.ThreatDetails do
   alias ThreatShield.Risks.Risk
 
   import ThreatShield.Accounts.Organisation,
-    only: [list_system_options: 1, list_asset_options: 1]
+    only: [list_component_options: 1, list_asset_options: 1]
 
   import ThreatShieldWeb.ScopeUrlBinding
   import ThreatShieldWeb.Helpers, only: [add_breadcrumbs: 2, get_path_prefix: 1]
@@ -22,11 +22,11 @@ defmodule ThreatShieldWeb.ThreatLive.ThreatDetails do
     socket
     |> assign(scope: scope)
     |> assign(organisation: threat.organisation)
-    |> assign(system: threat.system)
+    |> assign(component: threat.component)
     |> assign(asset: threat.asset)
     |> assign(threat: threat)
     |> assign(page_title: page_title(socket.assigns.live_action))
-    |> assign(system_options: list_system_options(threat.organisation))
+    |> assign(component_options: list_component_options(threat.organisation))
     |> assign(asset_options: list_asset_options(threat.organisation))
     |> assign(origin: threat_scope_to_url(scope))
     |> ok()

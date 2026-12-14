@@ -5,7 +5,7 @@ defmodule ThreatShieldWeb.OrganisationLive.OrganisationDetails do
   alias ThreatShield.Organisations
   alias ThreatShield.Const.Locations
 
-  alias ThreatShield.Systems
+  alias ThreatShield.Components
 
   alias ThreatShield.Threats
 
@@ -23,17 +23,17 @@ defmodule ThreatShieldWeb.OrganisationLive.OrganisationDetails do
     organisation = Organisations.get_organisation!(user, org_id)
     membership = Organisation.get_membership(organisation, user)
 
-    systems = Systems.list_systems(user, organisation)
+    components = Components.list_components(user, organisation)
 
     socket
     |> assign(:attributes, attributes())
     |> assign(:organisation, organisation)
     |> assign(:membership, membership)
-    |> assign(:systems, systems)
+    |> assign(:components, components)
     |> assign(locations_options: Locations.list_locations())
     |> assign(:attributes, Organisation.attributes())
     |> assign(:scope, Scope.for(user, organisation))
-    |> show_tab(:systems)
+    |> show_tab(:components)
     |> ok()
   end
 
@@ -68,9 +68,9 @@ defmodule ThreatShieldWeb.OrganisationLive.OrganisationDetails do
   end
 
   @impl true
-  def handle_info({ThreatShieldWeb.SystemLive.SystemForm, {:saved, system}}, socket) do
+  def handle_info({ThreatShieldWeb.ComponentLive.ComponentForm, {:saved, component}}, socket) do
     stale_org = socket.assigns.organisation
-    updated_org = %{stale_org | systems: stale_org.systems ++ [system]}
+    updated_org = %{stale_org | components: stale_org.components ++ [component]}
 
     socket
     |> assign(organisation: updated_org)
@@ -94,8 +94,8 @@ defmodule ThreatShieldWeb.OrganisationLive.OrganisationDetails do
     stale_org = socket.assigns.organisation
     user = socket.assigns.current_user
 
-    new_threat_with_system = Threats.get_threat!(user, threat.id)
-    updated_org = %{stale_org | threats: stale_org.threats ++ [new_threat_with_system]}
+    new_threat_with_component = Threats.get_threat!(user, threat.id)
+    updated_org = %{stale_org | threats: stale_org.threats ++ [new_threat_with_component]}
 
     socket
     |> assign(organisation: updated_org)

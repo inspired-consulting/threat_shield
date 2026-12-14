@@ -106,8 +106,8 @@ defmodule ThreatShield.Risks.Risk do
   def preload_threat(query) do
     query
     |> preload([threat: t], threat: t)
-    |> join(:left, [threat: t], assoc(t, :system), as: :threat_system)
-    |> preload([threat: t, threat_system: s], threat: {t, system: s})
+    |> join(:left, [threat: t], assoc(t, :component), as: :threat_component)
+    |> preload([threat: t, threat_component: s], threat: {t, component: s})
   end
 
   def preload_membership(query) do
@@ -128,11 +128,11 @@ defmodule ThreatShield.Risks.Risk do
     |> preload([threat: t, organisation: o], threat: {t, organisation: o})
   end
 
-  def with_org_systems(query) do
+  def with_org_components(query) do
     query
-    |> join(:left, [organisation: o], assoc(o, :systems), as: :systems)
-    |> preload([threat: t, organisation: o, systems: s],
-      threat: {t, organisation: {o, systems: s}}
+    |> join(:left, [organisation: o], assoc(o, :components), as: :components)
+    |> preload([threat: t, organisation: o, components: s],
+      threat: {t, organisation: {o, components: s}}
     )
   end
 

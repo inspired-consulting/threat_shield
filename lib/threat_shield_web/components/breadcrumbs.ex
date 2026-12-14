@@ -9,7 +9,7 @@ defmodule ThreatShieldWeb.Breadcrumbs do
     :home => %{name: "Home", path: ""},
     :organisations => %{name: "Organisation", path: "organisations/:org_id"},
     :assets => %{name: "Asset", path: "assets/:asset_id"},
-    :systems => %{name: "System", path: "systems/:sys_id"},
+    :components => %{name: "System", path: "components/:component_id"},
     :threats => %{name: "Threat", path: "threats/:threat_id"},
     :risks => %{name: "Risk", path: "risks/:risk_id"},
     :mitigations => %{
@@ -109,8 +109,8 @@ defmodule ThreatShieldWeb.Breadcrumbs do
       :organisations ->
         name(context[:organisation])
 
-      :systems ->
-        name(context[:system])
+      :components ->
+        name(context[:component])
 
       :assets ->
         name(context[:asset])
@@ -141,7 +141,7 @@ defmodule ThreatShieldWeb.Breadcrumbs do
   defp replace_chunk(chunk, %{scope: %Scope{} = scope} = context) do
     case chunk do
       ":org_id" -> id(scope.organisation)
-      ":sys_id" -> id(scope.system)
+      ":component_id" -> id(scope.component)
       ":asset_id" -> id(scope.asset)
       ":threat_id" -> id(scope.threat)
       ":risk_id" -> id(context[:risk])
@@ -152,7 +152,7 @@ defmodule ThreatShieldWeb.Breadcrumbs do
   defp replace_chunk(chunk, context) do
     case chunk do
       ":org_id" -> id(context[:organisation])
-      ":sys_id" -> id(context[:system])
+      ":component_id" -> id(context[:component])
       ":asset_id" -> id(context[:asset])
       ":threat_id" -> id(context[:threat])
       ":risk_id" -> id(context[:risk])

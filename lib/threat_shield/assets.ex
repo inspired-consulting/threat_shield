@@ -10,16 +10,16 @@ defmodule ThreatShield.Assets do
 
   alias ThreatShield.Assets.Asset
   alias ThreatShield.Accounts.User
-  alias ThreatShield.Systems.System
+  alias ThreatShield.Components.Component
   alias ThreatShield.Accounts.Organisation
 
   def get_asset!(%User{id: user_id}, asset_id) do
     Asset.get(asset_id)
     |> Asset.for_user(user_id)
     |> Asset.preload_organisation()
-    |> Asset.with_system()
+    |> Asset.with_component()
     |> Asset.with_threats()
-    |> Asset.with_org_systems()
+    |> Asset.with_org_components()
     |> Asset.with_org_assets()
     |> Asset.preload_membership()
     |> Repo.one!()
@@ -33,11 +33,11 @@ defmodule ThreatShield.Assets do
     |> Repo.all()
   end
 
-  def find_by_system(%User{id: user_id}, %System{id: system_id, organisation_id: org_id}) do
+  def find_by_component(%User{id: user_id}, %Component{id: component_id, organisation_id: org_id}) do
     Asset.from()
     |> Asset.for_user(user_id)
     |> Asset.for_organisation(org_id)
-    |> Asset.where_system(system_id)
+    |> Asset.where_component(component_id)
     |> Asset.with_threats()
     |> Repo.all()
   end
@@ -71,9 +71,9 @@ defmodule ThreatShield.Assets do
     |> Asset.preload_organisation()
   end
 
-  def prepare_asset(system_id \\ nil) do
+  def prepare_asset(component_id \\ nil) do
     %Asset{
-      system_id: system_id,
+      component_id: component_id,
       criticality_loss: 0.0,
       criticality_theft: 0.0,
       criticality_publication: 0.0,
@@ -101,11 +101,11 @@ defmodule ThreatShield.Assets do
       |> Organisation.for_user(user_id, :create_asset)
       |> Repo.one!()
 
-      check_related_system_in_asset_changeset(changeset, org_id)
+      check_related_component_in_asset_changeset(changeset, org_id)
 
       Repo.insert_or_rollback(changeset)
       |> Repo.reload!()
-      |> Repo.preload(:system)
+      |> Repo.preload(:component)
     end)
   end
 
@@ -121,33 +121,36 @@ defmodule ThreatShield.Assets do
         |> Asset.for_user(user_id, :edit_asset)
         |> Repo.one!()
 
-      check_related_system_in_asset_changeset(changeset, org_id)
+      check_related_component_in_asset_changeset(changeset, org_id)
 
       Repo.update_or_rollback(changeset)
       |> Repo.reload!()
-      |> Repo.preload(:system)
+      |> Repo.preload(:component)
     end)
   end
 
-  # An asset may only reference a system of its own organisation.
-  defp check_related_system_in_asset_changeset(%{changes: %{system_id: sys_id}}, org_id)
-       when not is_nil(sys_id) do
-    System.get(sys_id)
-    |> System.for_organisation(org_id)
+  # An asset may only reference a component of its own organisation.
+  defp check_related_component_in_asset_changeset(
+         %{changes: %{component_id: component_id}},
+         org_id
+       )
+       when not is_nil(component_id) do
+    Component.get(component_id)
+    |> Component.for_organisation(org_id)
     |> Repo.one!()
   end
 
-  defp check_related_system_in_asset_changeset(_, _org_id), do: nil
+  defp check_related_component_in_asset_changeset(_, _org_id), do: nil
 
   @doc """
   Creates an asset with the given name and description for the scope: for its
-  organisation and, if the scope has one, for its system.
+  organisation and, if the scope has one, for its component.
   """
   def add_asset_with_name_and_description(%Scope{} = scope, name, description) do
     create_asset(scope.user, scope.organisation, %{
       name: name,
       description: description,
-      system_id: scope.system && scope.system.id
+      component_id: scope.component && scope.component.id
     })
   end
 

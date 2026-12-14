@@ -32,11 +32,11 @@ defmodule ThreatShieldWeb.AssetLive.AssetForm do
         <.input field={@form[:name]} type="text" label="Name" required />
         <.input field={@form[:description]} type="textarea" label="Description" required />
         <.input
-          :if={assigns[:system_options]}
-          field={@form[:system_id]}
+          :if={assigns[:component_options]}
+          field={@form[:component_id]}
           type="select"
           label="System"
-          options={@system_options}
+          options={@component_options}
         />
         <hr />
         <div class="lg:grid grid-flow-col justify-stretch space-x-4">

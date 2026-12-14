@@ -9,7 +9,7 @@ defmodule ThreatShield.ChangesetsTest do
   alias ThreatShield.Assets.Asset
   alias ThreatShield.Mitigations.Mitigation
   alias ThreatShield.Risks.Risk
-  alias ThreatShield.Systems.System
+  alias ThreatShield.Components.Component
   alias ThreatShield.Threats.Threat
 
   @long_text String.duplicate("x", 4001)
@@ -21,7 +21,7 @@ defmodule ThreatShield.ChangesetsTest do
           {Risk, %{}},
           {Mitigation, %{}},
           {Threat, %{}},
-          {System, %{}}
+          {Component, %{}}
         ] do
       changeset = schema.changeset(struct(schema), Map.put(extra, :description, @long_text))
 
@@ -81,7 +81,7 @@ defmodule ThreatShield.ChangesetsTest do
   end
 
   test "attribute values must be short texts" do
-    for {schema, name} <- [{Organisation, "Industry"}, {System, "Database"}] do
+    for {schema, name} <- [{Organisation, "Industry"}, {Component, "Database"}] do
       assert %{attributes: [message]} =
                errors_on(schema.changeset(struct(schema), %{attributes: %{name => %{"x" => 1}}}))
 
@@ -99,8 +99,8 @@ defmodule ThreatShield.ChangesetsTest do
     end
   end
 
-  test "a system accepts only the defined attribute names" do
-    changeset = System.changeset(%System{}, %{attributes: %{"Industry" => "Finance"}})
+  test "a component accepts only the defined attribute names" do
+    changeset = Component.changeset(%Component{}, %{attributes: %{"Industry" => "Finance"}})
     assert errors_on(changeset).attributes == ["may only have the defined names"]
   end
 end

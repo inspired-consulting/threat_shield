@@ -4,14 +4,14 @@ defmodule ThreatShield.Exporters.ExcelExporter do
   alias Elixlsx.Sheet
 
   alias ThreatShield.Threats.Threat
-  alias ThreatShield.Systems.System
+  alias ThreatShield.Components.Component
   alias ThreatShield.Assets.Asset
   alias ThreatShield.Risks.Risk
   alias ThreatShield.Mitigations.Mitigation
 
-  def export(systems, threats, assets, risks, mitigations) do
+  def export(components, threats, assets, risks, mitigations) do
     sheets = [
-      sheet_with_systems(systems),
+      sheet_with_components(components),
       sheet_with_threats(threats),
       sheet_with_assets(assets),
       sheet_with_risks(risks),
@@ -26,19 +26,19 @@ defmodule ThreatShield.Exporters.ExcelExporter do
     end
   end
 
-  def sheet_with_systems(systems) do
+  def sheet_with_components(components) do
     columns = [
       [title: "Name", width: 50, content: & &1.name],
       [title: "Description", width: 200, content: & &1.description]
     ]
 
-    sheet(columns, systems, "Systems")
+    sheet(columns, components, "Systems")
   end
 
   def sheet_with_threats(threats) do
     columns = [
       [title: "Name", width: 50, content: & &1.name],
-      [title: "System", width: 25, content: &system_name/1],
+      [title: "System", width: 25, content: &component_name/1],
       [title: "Asset", width: 25, content: &asset_name/1],
       [title: "Description", width: 200, content: & &1.description]
     ]
@@ -49,7 +49,7 @@ defmodule ThreatShield.Exporters.ExcelExporter do
   def sheet_with_assets(assets) do
     colums = [
       [title: "Name", width: 50, content: & &1.name],
-      [title: "System", width: 25, content: &system_name/1],
+      [title: "System", width: 25, content: &component_name/1],
       [title: "Criticality Loss", width: 25, content: & &1.criticality_loss],
       [title: "Criticality Theft", width: 25, content: & &1.criticality_theft],
       [title: "Criticality Publication", width: 25, content: & &1.criticality_publication],
@@ -109,11 +109,11 @@ defmodule ThreatShield.Exporters.ExcelExporter do
 
   # labels
 
-  def system_name(%Threat{} = threat), do: system_name(threat.system)
+  def component_name(%Threat{} = threat), do: component_name(threat.component)
 
-  def system_name(%System{} = system), do: system.name
+  def component_name(%Component{} = component), do: component.name
 
-  def system_name(_), do: nil
+  def component_name(_), do: nil
 
   def asset_name(%Threat{} = threat), do: asset_name(threat.asset)
 

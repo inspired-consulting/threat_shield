@@ -1,27 +1,29 @@
-defmodule ThreatShieldWeb.SystemLive.SystemDetails do
+defmodule ThreatShieldWeb.ComponentLive.ComponentDetails do
   alias ThreatShield.Accounts.Organisation
   alias ThreatShield.Organisations
   alias ThreatShield.Accounts.User
   use ThreatShieldWeb, :live_view
 
   alias ThreatShield.Scope
-  alias ThreatShield.Systems
-  alias ThreatShield.Systems.System
+  alias ThreatShield.Components
+  alias ThreatShield.Components.Component
   import ThreatShieldWeb.Helpers, only: [add_breadcrumbs: 2, link_to: 1]
 
   @impl true
-  def mount(%{"sys_id" => id}, _session, socket) do
+  def mount(%{"component_id" => id}, _session, socket) do
     %User{} = user = socket.assigns.current_user
-    %System{} = system = Systems.get_system!(user, id)
-    %Organisation{} = organisation = Organisations.get_organisation!(user, system.organisation.id)
+    %Component{} = component = Components.get_component!(user, id)
+
+    %Organisation{} =
+      organisation = Organisations.get_organisation!(user, component.organisation.id)
 
     socket
     |> assign(:current_tab, :assets)
-    |> assign(:system, system)
+    |> assign(:component, component)
     |> assign(:organisation, organisation)
     |> assign(:membership, Organisation.get_membership(organisation, user))
-    |> assign(:attributes, System.attributes())
-    |> assign(:scope, Scope.for_system(user, organisation, system))
+    |> assign(:attributes, Component.attributes())
+    |> assign(:scope, Scope.for_component(user, organisation, component))
     |> ok()
   end
 
@@ -38,7 +40,7 @@ defmodule ThreatShieldWeb.SystemLive.SystemDetails do
     |> assign(:page_title, "Show System")
   end
 
-  defp apply_action(socket, :edit_system, _params) do
+  defp apply_action(socket, :edit_component, _params) do
     socket
     |> assign(:page_title, "Edit System")
   end
@@ -47,40 +49,42 @@ defmodule ThreatShieldWeb.SystemLive.SystemDetails do
 
   @impl true
   def handle_info(
-        {ThreatShieldWeb.SystemLive.SystemForm, {:saved, system}},
+        {ThreatShieldWeb.ComponentLive.ComponentForm, {:saved, component}},
         socket
       ) do
     user = socket.assigns.current_user
-    system = Systems.get_system!(user, system.id)
+    component = Components.get_component!(user, component.id)
 
     {:noreply,
      socket
-     |> assign(system: system)
-     |> assign(organisation: system.organisation)
+     |> assign(component: component)
+     |> assign(organisation: component.organisation)
      |> assign(page_title: "Show System")}
   end
 
   @impl true
   def handle_info({ThreatShieldWeb.AssetLive.AssetForm, {:saved, asset}}, socket) do
-    stale_sys = socket.assigns.system
-    updated_sys = %{stale_sys | assets: stale_sys.assets ++ [asset]}
+    stale_component = socket.assigns.component
+    updated_component = %{stale_component | assets: stale_component.assets ++ [asset]}
 
-    {:noreply, socket |> assign(system: updated_sys) |> assign(page_title: "Show System")}
+    {:noreply,
+     socket |> assign(component: updated_component) |> assign(page_title: "Show System")}
   end
 
   @impl true
   def handle_info({ThreatShieldWeb.ThreatLive.ThreatForm, {:saved, threat}}, socket) do
-    stale_sys = socket.assigns.system
-    updated_sys = %{stale_sys | threats: stale_sys.threats ++ [threat]}
+    stale_component = socket.assigns.component
+    updated_component = %{stale_component | threats: stale_component.threats ++ [threat]}
 
-    {:noreply, socket |> assign(system: updated_sys) |> assign(page_title: "Show System")}
+    {:noreply,
+     socket |> assign(component: updated_component) |> assign(page_title: "Show System")}
   end
 
   @impl true
-  def handle_event("delete", %{"sys_id" => id}, socket) do
+  def handle_event("delete", %{"component_id" => id}, socket) do
     current_user = socket.assigns.current_user
 
-    {1, [_sys | _]} = Systems.delete_sys_by_id!(current_user, id)
+    {1, [_component | _]} = Components.delete_component_by_id!(current_user, id)
 
     {:noreply,
      push_navigate(socket,

@@ -1,4 +1,4 @@
-defmodule ThreatShield.Systems.System do
+defmodule ThreatShield.Components.Component do
   use Ecto.Schema
   import Ecto.Changeset
 
@@ -48,7 +48,7 @@ defmodule ThreatShield.Systems.System do
     }
   ]
 
-  schema "systems" do
+  schema "components" do
     field :attributes, :map, default: %{}
     field :name, :string
     field :description, :string
@@ -61,8 +61,8 @@ defmodule ThreatShield.Systems.System do
   end
 
   @doc false
-  def changeset(system, attrs) do
-    system
+  def changeset(component, attrs) do
+    component
     |> cast(attrs, [:name, :description, :attributes])
     |> validate_required([:name, :description])
     |> validate_length(:name, max: 60)
@@ -102,22 +102,22 @@ defmodule ThreatShield.Systems.System do
   import Ecto.Query
 
   def from() do
-    from(e in __MODULE__, as: :system)
+    from(e in __MODULE__, as: :component)
   end
 
   def get(id) do
-    from(e in __MODULE__, as: :system, where: e.id == ^id)
+    from(e in __MODULE__, as: :component, where: e.id == ^id)
   end
 
   def for_user(query, user_id) do
     query
-    |> join(:inner, [system: s], assoc(s, :organisation), as: :organisation)
+    |> join(:inner, [component: s], assoc(s, :organisation), as: :organisation)
     |> Organisation.for_user(user_id)
   end
 
   def for_user(query, user_id, right) do
     query
-    |> join(:inner, [system: s], assoc(s, :organisation), as: :organisation)
+    |> join(:inner, [component: s], assoc(s, :organisation), as: :organisation)
     |> Organisation.for_user(user_id, right)
   end
 
@@ -130,10 +130,10 @@ defmodule ThreatShield.Systems.System do
     |> preload([organisation: o], organisation: o)
   end
 
-  def with_org_systems(query) do
+  def with_org_components(query) do
     query
-    |> join(:left, [organisation: o], assoc(o, :systems), as: :org_systems)
-    |> preload([organisation: o, org_systems: s], organisation: {o, :systems})
+    |> join(:left, [organisation: o], assoc(o, :components), as: :org_components)
+    |> preload([organisation: o, org_components: s], organisation: {o, :components})
   end
 
   def preload_membership(query) do
@@ -143,17 +143,17 @@ defmodule ThreatShield.Systems.System do
 
   def with_assets(query) do
     query
-    |> join(:left, [system: s], assoc(s, :assets), as: :assets)
+    |> join(:left, [component: s], assoc(s, :assets), as: :assets)
     |> preload([assets: a], assets: a)
   end
 
   def with_threats(query) do
     query
-    |> join(:left, [system: s], assoc(s, :threats), as: :threats)
+    |> join(:left, [component: s], assoc(s, :threats), as: :threats)
     |> preload([threats: t], threats: t)
   end
 
   def select(query) do
-    select(query, [system: s], s)
+    select(query, [component: s], s)
   end
 end

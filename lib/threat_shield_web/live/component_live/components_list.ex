@@ -1,24 +1,24 @@
-defmodule ThreatShieldWeb.SystemLive.SystemsList do
+defmodule ThreatShieldWeb.ComponentLive.ComponentsList do
   use ThreatShieldWeb, :live_component
 
-  alias ThreatShield.Systems
-  alias ThreatShield.Systems.System
+  alias ThreatShield.Components
+  alias ThreatShield.Components.Component
   alias ThreatShield.Accounts.Organisation
 
   @moduledoc """
-  This component renders a list of systems for a given organisation.
-  It also provides a button to create a new system in a modal dialog.
+  This component renders a list of components for a given organisation.
+  It also provides a button to create a new component in a modal dialog.
   """
 
   @impl true
   def render(assigns) do
     ~H"""
-    <div class="systems" id="systems">
+    <div class="components" id="components">
       <div class="px-8 py-6 bg-white rounded-lg shadow">
         <.stacked_list_header>
           <:name>
             <span class="text-gray-700 inline-block">
-              <Icons.system_icon class="w-5 h-5" />
+              <Icons.component_icon class="w-5 h-5" />
             </span>
             {dgettext("systems", "Systems")}
           </:name>
@@ -29,8 +29,8 @@ defmodule ThreatShieldWeb.SystemLive.SystemsList do
 
           <:buttons>
             <.link
-              :if={may?(@scope, :create_system)}
-              phx-click="open-create-system-modal"
+              :if={may?(@scope, :create_component)}
+              phx-click="open-create-component-modal"
               phx-target={@myself}
             >
               <.button_primary>
@@ -40,46 +40,46 @@ defmodule ThreatShieldWeb.SystemLive.SystemsList do
           </:buttons>
         </.stacked_list_header>
         <.stacked_list
-          :if={not Enum.empty?(@systems)}
-          id={"systems_for_#{@scope.id}"}
-          rows={@systems}
+          :if={not Enum.empty?(@components)}
+          id={"components_for_#{@scope.id}"}
+          rows={@components}
           row_click={
-            fn system ->
-              JS.navigate(~p"/organisations/#{@scope.organisation.id}/systems/#{system.id}")
+            fn component ->
+              JS.navigate(~p"/organisations/#{@scope.organisation.id}/components/#{component.id}")
             end
           }
         >
-          <:col :let={system}>
-            {system.name}
+          <:col :let={component}>
+            {component.name}
             <p class="text-gray-500 text-xs font-normal">
-              {system.threats |> Enum.count()}<span> Threats</span>
+              {component.threats |> Enum.count()}<span> Threats</span>
               <span>•</span>
-              {system.assets |> Enum.count()}<span> Assets</span>
+              {component.assets |> Enum.count()}<span> Assets</span>
             </p>
           </:col>
-          <:col :let={system}>{system.description}</:col>
+          <:col :let={component}>{component.description}</:col>
         </.stacked_list>
 
-        <p :if={Enum.empty?(@scope.organisation.systems)} class="mt-4">
+        <p :if={Enum.empty?(@scope.organisation.components)} class="mt-4">
           There are no systems associated with this organisation. Please add them manually.
         </p>
       </div>
       <.modal
         :if={assigns[:show_modal] == true}
-        id="create-system-modal"
+        id="create-component-modal"
         show
         on_cancel={JS.navigate(@origin)}
       >
         <.live_component
-          module={ThreatShieldWeb.SystemLive.SystemForm}
+          module={ThreatShieldWeb.ComponentLive.ComponentForm}
           id={:new}
           parent_id={@id}
           title={dgettext("systems", "New System")}
-          action={:new_system}
+          action={:new_component}
           organisation={@scope.organisation}
           current_user={@scope.user}
-          attributes={System.attributes()}
-          system={prepare_system(assigns)}
+          attributes={Component.attributes()}
+          component={prepare_component(assigns)}
           patch={@origin}
         />
       </.modal>
@@ -90,15 +90,15 @@ defmodule ThreatShieldWeb.SystemLive.SystemsList do
   # lifecycle and events
 
   @impl true
-  def update(%{added_system: system}, socket) do
-    old_systems = socket.assigns[:systems] || []
+  def update(%{added_component: component}, socket) do
+    old_components = socket.assigns[:components] || []
 
     # reload to resolve associations
-    system = Systems.get_system!(socket.assigns.scope.user, system.id)
+    component = Components.get_component!(socket.assigns.scope.user, component.id)
 
     socket
     |> assign(:show_modal, false)
-    |> assign(:systems, old_systems ++ [system])
+    |> assign(:components, old_components ++ [component])
     |> ok()
   end
 
@@ -110,7 +110,7 @@ defmodule ThreatShieldWeb.SystemLive.SystemsList do
   end
 
   @impl true
-  def handle_event("open-create-system-modal", _params, socket) do
+  def handle_event("open-create-component-modal", _params, socket) do
     socket
     |> assign(:show_modal, true)
     |> noreply()
@@ -118,9 +118,9 @@ defmodule ThreatShieldWeb.SystemLive.SystemsList do
 
   # internal
 
-  defp prepare_system(%{organisation: %Organisation{} = org}) do
-    %System{organisation: org, organisation_id: org.id}
+  defp prepare_component(%{organisation: %Organisation{} = org}) do
+    %Component{organisation: org, organisation_id: org.id}
   end
 
-  defp prepare_system(_other), do: %System{}
+  defp prepare_component(_other), do: %Component{}
 end

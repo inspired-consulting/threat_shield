@@ -12,16 +12,16 @@ defmodule ThreatShield.Threats do
   alias ThreatShield.Threats.Threat
   alias ThreatShield.Accounts.User
   alias ThreatShield.Accounts.Organisation
-  alias ThreatShield.Systems.System
+  alias ThreatShield.Components.Component
   alias ThreatShield.Assets.Asset
 
   def get_threat!(%User{id: user_id}, threat_id) do
     Threat.get(threat_id)
     |> Threat.for_user(user_id)
-    |> Threat.with_system()
+    |> Threat.with_component()
     |> Threat.with_asset()
     |> Threat.with_organisation_and_risks()
-    |> Threat.with_org_systems()
+    |> Threat.with_org_components()
     |> Threat.with_org_assets()
     |> Threat.preload_membership()
     |> Repo.one!()
@@ -31,20 +31,20 @@ defmodule ThreatShield.Threats do
     Threat.from()
     |> Threat.for_user(user_id)
     |> Threat.for_organisation(org_id)
-    |> Threat.with_system()
+    |> Threat.with_component()
     |> Threat.with_asset()
     |> Threat.with_organisation_and_risks()
-    |> Threat.with_org_systems()
+    |> Threat.with_org_components()
     |> Threat.with_org_assets()
     |> Repo.all()
   end
 
-  def find_by_system(%User{id: user_id}, %System{id: system_id, organisation_id: org_id}) do
+  def find_by_component(%User{id: user_id}, %Component{id: component_id, organisation_id: org_id}) do
     Threat.from()
     |> Threat.for_user(user_id)
     |> Threat.where_organisation(org_id)
-    |> Threat.where_system(system_id)
-    |> Threat.with_system()
+    |> Threat.where_component(component_id)
+    |> Threat.with_component()
     |> Threat.with_asset()
     |> Repo.all()
   end
@@ -53,7 +53,7 @@ defmodule ThreatShield.Threats do
     Threat.from()
     |> Threat.where_organisation(org_id)
     |> Threat.where_asset(asset_id)
-    |> Threat.with_system()
+    |> Threat.with_component()
     |> Threat.with_asset()
     |> Repo.all()
   end
@@ -115,13 +115,13 @@ defmodule ThreatShield.Threats do
 
   @doc """
   Creates a threat with the given name and description for the scope: for its
-  organisation and, if the scope has them, for its system and its asset.
+  organisation and, if the scope has them, for its component and its asset.
   """
   def add_threat_with_name_and_description(%Scope{} = scope, name, description) do
     create_threat(scope.user, scope.organisation, %{
       name: name,
       description: description,
-      system_id: scope.system && scope.system.id,
+      component_id: scope.component && scope.component.id,
       asset_id: scope.asset && scope.asset.id
     })
   end
@@ -166,12 +166,12 @@ defmodule ThreatShield.Threats do
     Threat.changeset(threat, attrs)
   end
 
-  # A threat may only reference a system and an asset of its own organisation.
+  # A threat may only reference a component and an asset of its own organisation.
   defp check_related_entities_in_threat_changeset(%Ecto.Changeset{changes: changes}, org_id) do
     case changes do
-      %{system_id: sys_id} when not is_nil(sys_id) ->
-        System.get(sys_id)
-        |> System.for_organisation(org_id)
+      %{component_id: component_id} when not is_nil(component_id) ->
+        Component.get(component_id)
+        |> Component.for_organisation(org_id)
         |> Repo.one!()
 
       _ ->

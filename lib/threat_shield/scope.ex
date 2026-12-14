@@ -4,14 +4,14 @@ defmodule ThreatShield.Scope do
   """
   alias ThreatShield.Accounts.User
   alias ThreatShield.Accounts.Organisation
-  alias ThreatShield.Systems.System
+  alias ThreatShield.Components.Component
 
   defstruct [
     :id,
     :user,
     :organisation,
     :membership,
-    :system,
+    :component,
     :asset,
     :threat
   ]
@@ -39,27 +39,27 @@ defmodule ThreatShield.Scope do
       organisation: org,
       membership: Organisation.get_membership(org, user),
       threat: context[:threat],
-      system: context[:system],
+      component: context[:component],
       asset: context[:asset]
     }
   end
 
   @doc """
-  Defined a scope for a system and optionally a threat for this system.
+  Defined a scope for a component and optionally a threat for this component.
   """
-  def for_system(
+  def for_component(
         %User{} = user,
         %Organisation{} = org,
-        %System{} = system
+        %Component{} = component
       ) do
-    id = to_string(org.id) <> "-" <> to_string(system.id)
+    id = to_string(org.id) <> "-" <> to_string(component.id)
 
     %__MODULE__{
       id: id,
       user: user,
       organisation: org,
       membership: Organisation.get_membership(org, user),
-      system: system
+      component: component
     }
   end
 end
