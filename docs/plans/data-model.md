@@ -62,7 +62,7 @@ second organisation and a viewer.
 2. **Rename systems to components.** Schema, context, rights, API, and tools. No new behavior.
    The pages still say "Systems".
 3. **Keys.** The field `key` for all five kinds of entities, with a unique index. Risks and
-   mitigations get an `organisation_id` for it; mitigations need it for step 5, too.
+   mitigations get an `organisation_id` for it; mitigations need it for step 8, too.
    - The forms suggest the next key, for example `C-07` for a component. A counter per
      organisation and kind makes sure that no number is suggested twice, also after a delete.
    - API and MCP return the key, filter by it, and accept it while it is empty.
