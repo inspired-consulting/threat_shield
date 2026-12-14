@@ -11,11 +11,28 @@ defmodule ThreatShield.Accounts.Organisation do
   @attributes [
     %DynamicAttribute{
       name: "Industry",
-      description: "Examples of industry are financial services, health, IT."
+      description: "Examples of industry are financial services, health, IT.",
+      sample_values: [
+        "financial services",
+        "health care",
+        "IT",
+        "manufacturing",
+        "retail",
+        "education",
+        "public sector"
+      ]
     },
     %DynamicAttribute{
       name: "Legal Form",
-      description: "Examples of legal form are LLC, Nonprofit, B Corps."
+      description: "Examples of legal form are LLC, Nonprofit, B Corps.",
+      sample_values: [
+        "LLC",
+        "corporation",
+        "partnership",
+        "nonprofit",
+        "B Corp",
+        "sole proprietorship"
+      ]
     },
     %DynamicAttribute{
       name: "Size",
@@ -24,7 +41,8 @@ defmodule ThreatShield.Accounts.Organisation do
     },
     %DynamicAttribute{
       name: "Work from home regime",
-      description: "Examples are fully remote, in-office and hybrid."
+      description: "Examples are fully remote, in-office and hybrid.",
+      sample_values: ["fully remote", "hybrid", "in-office", "remote on request"]
     }
   ]
 

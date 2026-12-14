@@ -45,6 +45,10 @@ defmodule ThreatShieldWeb.AiSuggestions do
     fail(socket, dgettext("common", "Your quota for AI suggestions is exceeded."))
   end
 
+  def handle_result(socket, {:ok, {:error, :not_allowed}}) do
+    fail(socket, dgettext("common", "You are not allowed to request AI suggestions."))
+  end
+
   # an error from the AI module, an empty list, or a crashed task
   def handle_result(socket, _result) do
     fail(

@@ -4,7 +4,6 @@ defmodule ThreatShieldWeb.SystemLive.SystemForm do
   import ThreatShieldWeb.FormHelpers
 
   alias ThreatShield.Systems
-  alias ThreatShield.DynamicAttribute
 
   import ThreatShield.Systems.System, only: [attributes: 0]
 
@@ -42,7 +41,7 @@ defmodule ThreatShieldWeb.SystemLive.SystemForm do
             type="text"
             label={attribute.name}
           />
-          <em>e.g. {DynamicAttribute.get_suggestions(attribute) |> Enum.join(", ")}</em>
+          <em>e.g. {Enum.join(attribute.sample_values, ", ")}</em>
         <% end %>
         <:actions>
           <.button_primary phx-disable-with="Saving...">Save System</.button_primary>

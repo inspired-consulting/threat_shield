@@ -135,8 +135,9 @@ schema — security is in the query, not just the UI.
 
 `ThreatShield.AI` builds prompts from the domain objects (organisation/system/asset
 descriptions) and asks OpenAI for JSON suggestions. Every AI call goes through
-`AI.run_task/2`, which checks the organisation's **quota** (`Quotas.QuotaManager`,
-`ai_requests_per_month`), logs the usage, and then runs the task. The call blocks, so run
+`AI.run_task/2`, which checks the right `:use_ai` and the **quotas** of the organisation and
+the user (`Quotas.QuotaManager.use_quota/6`, `ai_requests_per_month`), records the usage, and
+then runs the task. Never call the AI while a page is rendered. The call blocks, so run
 it in a separate process: the list components use `ThreatShieldWeb.AiSuggestions`, which
 starts it with `start_async` under `ThreatShield.TaskSupervisor`. When adding AI features,
 route through `run_task/2` so quotas are respected.
@@ -146,8 +147,8 @@ only through `ThreatShield.AI`, so that tests can replace the client.
 
 ### Other notable modules
 
-- `lib/threat_shield/dynamic_attribute.ex` — organisations/systems carry flexible,
-  AI-suggestable attributes stored as a JSON `:map` field.
+- `lib/threat_shield/dynamic_attribute.ex` — organisations/systems carry flexible
+  attributes stored as a JSON `:map` field. The example values are static.
 - `lib/threat_shield/exporters/excel_exporter.ex` — Excel export (`/exports/excel`).
 - `lib/threat_shield/analytics/risk_analytics.ex` — risk analytics for the risk board.
 - `lib/threat_shield/quotas/` — quota tracking and enforcement.

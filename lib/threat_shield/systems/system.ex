@@ -9,29 +9,42 @@ defmodule ThreatShield.Systems.System do
     %DynamicAttribute{
       name: "Application type",
       description:
-        "Examples of application types are online-shops, information systems, web applications, etc."
+        "Examples of application types are online-shops, information systems, web applications, etc.",
+      sample_values: [
+        "online shop",
+        "information system",
+        "web application",
+        "mobile app",
+        "REST API",
+        "desktop application"
+      ]
     },
     %DynamicAttribute{
       name: "Audience",
-      description: "Examples of audiences are customers, employees, partners, etc."
+      description: "Examples of audiences are customers, employees, partners, etc.",
+      sample_values: ["customers", "employees", "partners", "suppliers", "general public"]
     },
     %DynamicAttribute{
       name: "Application Framework",
-      description: "Examples of application frameworks are Django, Ruby on Rails, Flutter."
+      description: "Examples of application frameworks are Django, Ruby on Rails, Flutter.",
+      sample_values: ["Django", "Ruby on Rails", "Spring Boot", "Phoenix", "Flutter", "React"]
     },
     %DynamicAttribute{
       name: "Database",
-      description: "Examples of databases are Postgres, MySQL, Neo4j."
+      description: "Examples of databases are Postgres, MySQL, Neo4j.",
+      sample_values: ["PostgreSQL", "MySQL", "Oracle", "SQL Server", "MongoDB", "Neo4j"]
     },
     %DynamicAttribute{
       name: "Security frameworks",
       description:
-        "Examples of authentication frameworks are Passport.js, Okta, Keycloak, Spring Security."
+        "Examples of authentication frameworks are Passport.js, Okta, Keycloak, Spring Security.",
+      sample_values: ["Keycloak", "Okta", "Spring Security", "Passport.js", "Microsoft Entra ID"]
     },
     %DynamicAttribute{
       name: "Infrastructure",
       description:
-        "Examples of infrastructure are AWS, Azure, GCP, Kubernetes, On-Premise, Windows Server, etc."
+        "Examples of infrastructure are AWS, Azure, GCP, Kubernetes, On-Premise, Windows Server, etc.",
+      sample_values: ["AWS", "Azure", "GCP", "Kubernetes", "on-premise", "Windows Server"]
     }
   ]
 

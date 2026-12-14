@@ -24,19 +24,12 @@ defmodule ThreatShield.OpenAIStub do
 
   defp suggestions(messages) do
     text = Enum.map_join(messages, "\n", & &1.content)
-    [_, root_key, field] = Regex.run(~r/\{"(\w+)": \[\{"(\w+)":/, text)
+    [_, root_key] = Regex.run(~r/\{"(\w+)": \[\{"name":/, text)
 
-    items =
-      case field do
-        "value" ->
-          [%{"value" => "Example 1"}, %{"value" => "Example 2"}]
-
-        _ ->
-          [
-            %{"name" => "Suggestion 1", "description" => "Description 1"},
-            %{"name" => "Suggestion 2", "description" => "Description 2"}
-          ]
-      end
+    items = [
+      %{"name" => "Suggestion 1", "description" => "Description 1"},
+      %{"name" => "Suggestion 2", "description" => "Description 2"}
+    ]
 
     content = Jason.encode!(%{root_key => items})
 

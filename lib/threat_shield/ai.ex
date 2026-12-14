@@ -1,6 +1,5 @@
 defmodule ThreatShield.AI do
-  alias ThreatShield.DynamicAttribute
-  alias ThreatShield.Accounts.Organisation
+  alias ThreatShield.Accounts.{Organisation, User}
   alias ThreatShield.Threats.Threat
   alias ThreatShield.Assets.Asset
   alias ThreatShield.Risks.Risk
@@ -33,43 +32,32 @@ defmodule ThreatShield.AI do
   @quota_ai_requests_per_month "ai_requests_per_month"
 
   @doc """
-  Runs an AI task for the scope: checks the quota of the organisation, records the
+  Runs an AI task for the scope: checks the right `:use_ai` and the quotas, records the
   usage, and calls `fun`.
+
+  Returns `{:ok, result}` with the result of `fun`, `{:error, :not_allowed}`, or
+  `{:error, :quota_exceeded}`.
 
   The call blocks until `fun` has returned. Run it in a separate process, for
   example with `ThreatShieldWeb.AiSuggestions.request/3`.
   """
-  def run_task(%Scope{organisation: %Organisation{} = org} = scope, fun)
+  def run_task(%Scope{organisation: %Organisation{} = org, user: %User{} = user}, fun)
       when is_function(fun, 0) do
-    case QuotaManager.check_quota(org, @quota_ai_requests_per_month, 1) do
-      {:ok, :quota_available} ->
-        {:ok, _usage} = protocol_quota_usage(scope, "AI request")
+    case QuotaManager.use_quota(
+           user,
+           org,
+           :use_ai,
+           @quota_ai_requests_per_month,
+           1.0,
+           "AI request"
+         ) do
+      {:ok, _usage} ->
         {:ok, fun.()}
 
-      {:error, :quota_exceeded} ->
-        Logger.warning("AI quota exceeded for organisation '#{org.name}'")
-        {:error, :quota_exceeded}
+      {:error, reason} when reason in [:quota_exceeded, :not_allowed] ->
+        Logger.warning("AI request refused for organisation #{org.id}: #{reason}")
+        {:error, reason}
     end
-  end
-
-  # Attribute suggestions
-
-  def suggest_values(%DynamicAttribute{name: name, description: description}) do
-    # {resource_name_plural}": [{"name": _, "description": _}, _ ]}."
-    system_prompt = """
-    You are a software engineer. Your answer is in valid JSON format like so {"suggestions": [{"value": _}, _ ]}.
-    """
-
-    user_prompt = """
-    Suggest 10 examples of typical values for an attribute with the name "#{name}". The user-facing description of the attribute is "#{description}".
-    """
-
-    make_chatgpt_request(system_prompt, user_prompt, &get_attribute_suggestions_from_response/1)
-  end
-
-  defp get_attribute_suggestions_from_response(response) do
-    get_content_from_reponse(response, "suggestions")
-    |> Enum.map(fn %{"value" => n} -> n end)
   end
 
   defp get_general_job_description(%Organisation{} = organisation) do
@@ -88,6 +76,9 @@ defmodule ThreatShield.AI do
   end
 
   # Suggestions for assets, threats, risks, and mitigations
+  #
+  # These functions return a list of entities, or `{:error, reason}` if the request failed or
+  # the response has another format.
 
   def suggest_assets(%Scope{} = scope) do
     case scope do
@@ -211,11 +202,9 @@ defmodule ThreatShield.AI do
       {:ok, response} ->
         response_extractor.(response)
 
-      {:error, %{"error" => error}} ->
-        {:error, error}
-
-      {:error, :timeout} ->
-        {:error, :timeout}
+      {:error, reason} ->
+        Logger.error("Request to OpenAI failed: #{inspect(reason)}")
+        {:error, reason}
     end
   end
 
@@ -224,38 +213,24 @@ defmodule ThreatShield.AI do
     Application.get_env(:threat_shield, :open_ai_client, ThreatShield.OpenAIClient)
   end
 
-  defp get_content_from_reponse(response, root_key) do
-    [first_choice | _] = response.choices
-    %{"message" => message} = first_choice
-    %{"content" => raw_response_string} = message
-
-    case Jason.decode(raw_response_string) do
-      {:error, error} ->
-        Logger.error("Failed to decode response from OpenAI: #{inspect(error)}")
-        []
-
-      {:ok, data} ->
-        %{^root_key => content} = data
-        content
-    end
-  end
-
   defp get_suggestions_from_response(response, kind) do
-    get_content_from_reponse(response, Atom.to_string(kind))
-    |> Enum.map(fn %{"name" => n, "description" => d} ->
-      struct(@schemas[kind], name: String.slice(n, 0, @max_name_length), description: d)
-    end)
-  end
+    root_key = Atom.to_string(kind)
 
-  # Quotas
-
-  defp protocol_quota_usage(%Scope{} = scope, message) do
-    QuotaManager.add_usage(
-      scope.organisation,
-      scope.user,
-      @quota_ai_requests_per_month,
-      1.0,
-      message
-    )
+    with %{choices: [%{"message" => %{"content" => content}} | _]} when is_binary(content) <-
+           response,
+         {:ok, %{^root_key => items}} when is_list(items) <- Jason.decode(content) do
+      # an incomplete item is left out
+      for %{"name" => name, "description" => description}
+          when is_binary(name) and is_binary(description) <- items do
+        struct(@schemas[kind],
+          name: String.slice(name, 0, @max_name_length),
+          description: description
+        )
+      end
+    else
+      _ ->
+        Logger.error("Unexpected format of the response from OpenAI for #{root_key}")
+        {:error, :unexpected_response}
+    end
   end
 end

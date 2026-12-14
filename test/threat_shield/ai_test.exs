@@ -84,6 +84,67 @@ defmodule ThreatShield.AITest do
     assert {:error, :quota_exceeded} = AI.run_task(Scope.for(user, organisation), fn -> :done end)
   end
 
+  test "run_task/2 refuses a viewer and a user of another organisation",
+       %{user: user, organisation: organisation} do
+    organisation = Organisations.get_organisation!(user, organisation.id)
+    viewer = AccountsFixtures.user_fixture()
+    ThreatShield.MembersFixtures.membership_fixture(organisation, viewer, :viewer)
+    stranger = AccountsFixtures.user_fixture()
+
+    for other <- [viewer, stranger] do
+      # with the membership of the owner, as if the role was changed after the page was opened
+      scope = %{Scope.for(user, organisation) | user: other}
+
+      assert {:error, :not_allowed} = AI.run_task(scope, fn -> flunk("must not run") end)
+    end
+
+    assert ThreatShield.Quotas.QuotaManager.get_usage(organisation, "ai_requests_per_month") ==
+             0.0
+  end
+
+  describe "a failed request" do
+    setup do
+      on_exit(fn -> Application.delete_env(:threat_shield, :open_ai_stub_result) end)
+    end
+
+    @describetag :capture_log
+
+    for {name, result, reason} <- [
+          {"refused", {:error, %{"error" => %{"code" => "invalid_api_key"}}},
+           %{"error" => %{"code" => "invalid_api_key"}}},
+          {"connection", {:error, :econnrefused}, :econnrefused},
+          {"no choices", {:ok, %{choices: []}}, :unexpected_response},
+          {"no JSON", {:ok, %{choices: [%{"message" => %{"content" => "Sorry"}}]}},
+           :unexpected_response},
+          {"no content", {:ok, %{choices: [%{"message" => %{"content" => nil}}]}},
+           :unexpected_response},
+          {"other JSON", {:ok, %{choices: [%{"message" => %{"content" => ~s({"a": 1})}}]}},
+           :unexpected_response}
+        ] do
+      test "returns an error: #{name}", %{user: user, organisation: organisation} do
+        Application.put_env(
+          :threat_shield,
+          :open_ai_stub_result,
+          unquote(Macro.escape(result))
+        )
+
+        organisation = Organisations.get_organisation!(user, organisation.id)
+
+        assert AI.suggest_assets(Scope.for(user, organisation)) ==
+                 {:error, unquote(Macro.escape(reason))}
+      end
+    end
+
+    test "an incomplete item is left out", %{user: user, organisation: organisation} do
+      content = ~s({"assets": [{"name": "A"}, {"name": "B", "description": "C"}]})
+      result = {:ok, %{choices: [%{"message" => %{"content" => content}}]}}
+      Application.put_env(:threat_shield, :open_ai_stub_result, result)
+
+      organisation = Organisations.get_organisation!(user, organisation.id)
+      assert [%Asset{name: "B"}] = AI.suggest_assets(Scope.for(user, organisation))
+    end
+  end
+
   test "suggest_assets/1 for an organisation", %{user: user, organisation: organisation} do
     organisation = Organisations.get_organisation!(user, organisation.id)
 
