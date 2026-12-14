@@ -21,7 +21,8 @@ defmodule ThreatShield.Members.Rights do
     :delete_threat => [:owner, :editor],
     :create_risk => [:owner, :editor],
     :edit_risk => [:owner, :editor],
-    :delete_risk => [:owner, :editor]
+    :delete_risk => [:owner, :editor],
+    :use_ai => [:owner, :editor]
   }
 
   def get_authorised_roles(right) do

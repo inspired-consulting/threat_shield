@@ -32,6 +32,57 @@ defmodule ThreatShield.Quotas.QuotaManager do
     end
   end
 
+  @doc """
+  Checks the right and the quotas, and records the usage if it is allowed.
+
+  There are two limits: the quota of the organisation, and the quota of the user for all
+  organisations together (`:user_quotas` in the configuration).
+
+  The rows of the organisation and the user are locked until the usage is recorded, so
+  that parallel requests cannot exceed a quota. The role and the quota are read from the
+  database, as the caller may hold old data.
+  """
+  def use_quota(%User{} = user, %Organisation{} = org, right, quota_type, amount, message \\ nil) do
+    Repo.transaction(fn ->
+      with %Organisation{} = org <- get_and_lock(org.id, user.id, right),
+           {:ok, :quota_available} <- check_quota(org, quota_type, amount),
+           {:ok, :quota_available} <- check_user_quota(user, quota_type, amount),
+           {:ok, usage} <- add_usage(org, user, quota_type, amount, message) do
+        usage
+      else
+        nil -> Repo.rollback(:not_allowed)
+        {:error, reason} -> Repo.rollback(reason)
+      end
+    end)
+  end
+
+  defp get_and_lock(org_id, user_id, right) do
+    Organisation.get(org_id)
+    |> Organisation.for_user(user_id, right)
+    |> lock([organisation: o, user: u], fragment("FOR NO KEY UPDATE OF ?, ?", o, u))
+    |> Repo.one()
+  end
+
+  defp check_user_quota(%User{} = user, quota_type, amount) do
+    quota = Application.fetch_env!(:threat_shield, :user_quotas) |> Map.fetch!(quota_type)
+
+    if get_user_usage(user, quota_type) + amount > quota do
+      {:error, :quota_exceeded}
+    else
+      {:ok, :quota_available}
+    end
+  end
+
+  defp get_user_usage(%User{} = user, quota_type) do
+    start = start_time(quota_type)
+
+    query =
+      from q in QuotaUsage,
+        where: q.user_id == ^user.id and q.quota_type == ^quota_type and q.timestamp >= ^start
+
+    Repo.aggregate(query, :sum, :amount) || 0.0
+  end
+
   def add_usage(%Organisation{} = org, %User{} = user, quota_type, amount, message \\ nil) do
     %QuotaUsage{
       organisation: org,

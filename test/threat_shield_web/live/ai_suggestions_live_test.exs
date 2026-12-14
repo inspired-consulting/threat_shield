@@ -190,6 +190,42 @@ defmodule ThreatShieldWeb.AiSuggestionsLiveTest do
     end
   end
 
+  test "a viewer who sends the event gets a message, and OpenAI is not called",
+       %{conn: conn, user: user, organisation: organisation} do
+    Application.put_env(:threat_shield, :open_ai_stub_listener, self())
+    on_exit(fn -> Application.delete_env(:threat_shield, :open_ai_stub_listener) end)
+
+    path = ~p"/organisations/#{organisation.id}"
+    {:ok, view, _html} = live(conn, path)
+    switch_tab(view, "threats")
+
+    # the page is open when the role changes, so the button is still there
+    Repo.get_by!(ThreatShield.Accounts.Membership, user_id: user.id)
+    |> Ecto.Changeset.change(role: :viewer)
+    |> Repo.update!()
+
+    view |> element(~s([phx-click="suggest_threats"])) |> render_click()
+
+    {_path, flash} = assert_redirect(view, 1000)
+    assert flash["error"] =~ "not allowed to request AI suggestions"
+    refute_received {:open_ai_request, _}
+  end
+
+  test "the forms show examples without a request to OpenAI",
+       %{conn: conn, organisation: organisation} do
+    Application.put_env(:threat_shield, :open_ai_stub_listener, self())
+    on_exit(fn -> Application.delete_env(:threat_shield, :open_ai_stub_listener) end)
+
+    {:ok, _view, html} = live(conn, ~p"/organisations/new")
+    assert html =~ "e.g. financial services, health care"
+
+    {:ok, view, _html} = live(conn, ~p"/organisations/#{organisation.id}")
+    html = view |> element(~s([phx-click="open-create-system-modal"])) |> render_click()
+    assert html =~ "e.g. PostgreSQL, MySQL"
+
+    refute_received {:open_ai_request, _}
+  end
+
   test "applying without a selection creates nothing", %{conn: conn, organisation: organisation} do
     {:ok, view, _html} = live(conn, ~p"/organisations/#{organisation.id}")
     switch_tab(view, "threats")

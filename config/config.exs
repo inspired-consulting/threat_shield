@@ -81,6 +81,10 @@ config :logger, :console,
 config :phoenix, :json_library, Jason
 
 # Rate-limiting
+# Limits for one user in all organisations together. The limits of an organisation are
+# stored in the database.
+config :threat_shield, :user_quotas, %{"ai_requests_per_month" => 300}
+
 config :ex_rated,
   timeout: 24 * 60 * 60 * 1000,
   cleanup_rate: 60 * 60 * 1000,

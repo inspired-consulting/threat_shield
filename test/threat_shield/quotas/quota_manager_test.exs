@@ -57,6 +57,42 @@ defmodule ThreatShield.Quotas.QuotaManagerTest do
     assert {:error, :quota_exceeded} = QuotaManager.check_quota(organisation, @quota, 1)
   end
 
+  describe "use_quota/6" do
+    setup do
+      owner = AccountsFixtures.user_fixture()
+      organisation = OrganisationsFixtures.organisation_fixture(owner)
+      %{owner: owner, owned: Organisations.get_organisation!(owner, organisation.id)}
+    end
+
+    test "records the usage", %{owner: owner, owned: owned} do
+      assert {:ok, %QuotaUsage{message: "AI request"}} =
+               QuotaManager.use_quota(owner, owned, :use_ai, @quota, 1.0, "AI request")
+
+      assert QuotaManager.get_usage(owned, @quota) == 1.0
+    end
+
+    test "uses the current quota of the organisation", %{owner: owner, owned: owned} do
+      Repo.update_all(ThreatShield.Accounts.Organisation, set: [quotas: %{@quota => 0}])
+
+      assert {:error, :quota_exceeded} =
+               QuotaManager.use_quota(owner, owned, :use_ai, @quota, 1.0)
+
+      assert QuotaManager.get_usage(owned, @quota) == 0.0
+    end
+
+    test "limits a user across organisations", %{user: user, owner: owner, owned: owned} do
+      other = OrganisationsFixtures.organisation_fixture(owner)
+      {:ok, _} = QuotaManager.add_usage(other, owner, @quota, 300.0)
+
+      assert {:error, :quota_exceeded} =
+               QuotaManager.use_quota(owner, owned, :use_ai, @quota, 1.0)
+
+      # another user of the same organisation is not affected
+      ThreatShield.MembersFixtures.membership_fixture(owned, user, :editor)
+      assert {:ok, _} = QuotaManager.use_quota(user, owned, :use_ai, @quota, 1.0)
+    end
+  end
+
   test "deleting the user or the organisation keeps the database consistent",
        %{user: user, organisation: organisation} do
     {:ok, usage} = QuotaManager.add_usage(organisation, user, @quota, 1.0)

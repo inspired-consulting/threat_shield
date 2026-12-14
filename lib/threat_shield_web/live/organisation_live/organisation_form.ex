@@ -1,5 +1,4 @@
 defmodule ThreatShieldWeb.OrganisationLive.OrganisationForm do
-  alias ThreatShield.DynamicAttribute
   use ThreatShieldWeb, :live_component
 
   import ThreatShieldWeb.FormHelpers
@@ -36,7 +35,7 @@ defmodule ThreatShieldWeb.OrganisationLive.OrganisationForm do
             type="text"
             label={attribute.name}
           />
-          <em>e.g. {DynamicAttribute.get_suggestions(attribute) |> Enum.join(", ")}</em>
+          <em>e.g. {Enum.join(attribute.sample_values, ", ")}</em>
         <% end %>
         <:actions>
           <.button_primary phx-disable-with="Saving...">Save Organisation</.button_primary>
