@@ -1,5 +1,15 @@
 defmodule ThreatShield.Accounts.UserNotifier do
+  @moduledoc """
+  Sends mails to users.
+
+  Each function returns `{:ok, email}`, or `{:error, reason}` if the mail service did not
+  accept the mail. A failed mail is logged here, so a caller only handles the error if the
+  user should see it.
+  """
+
   import Swoosh.Email
+
+  require Logger
 
   alias ThreatShield.Mailer
   alias ThreatShield.Members.Invite
@@ -14,8 +24,14 @@ defmodule ThreatShield.Accounts.UserNotifier do
       |> subject(subject)
       |> text_body(body)
 
-    with {:ok, _metadata} <- Mailer.deliver(email) do
-      {:ok, email}
+    case Mailer.deliver(email) do
+      {:ok, _metadata} ->
+        {:ok, email}
+
+      {:error, reason} ->
+        # without the recipient and the body, as they contain personal data and tokens
+        Logger.error("Mail '#{subject}' could not be sent: #{inspect(reason)}")
+        {:error, reason}
     end
   end
 

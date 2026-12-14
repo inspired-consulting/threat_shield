@@ -148,11 +148,12 @@ defmodule ThreatShieldWeb.UserRegistrationLive do
       {:ok, user} ->
         maybe_join_organisation(user, socket.assigns[:token])
 
-        {:ok, _} =
-          Accounts.deliver_user_confirmation_instructions(
-            user,
-            &url(~p"/users/confirm/#{&1}")
-          )
+        # The account exists now, so continue also if the mail could not be sent. The user
+        # can request a new one at /users/confirm.
+        Accounts.deliver_user_confirmation_instructions(
+          user,
+          &url(~p"/users/confirm/#{&1}")
+        )
 
         changeset = Accounts.change_user_registration(user)
         {:noreply, socket |> assign(trigger_submit: true) |> assign_form(changeset)}

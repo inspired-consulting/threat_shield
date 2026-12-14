@@ -125,14 +125,17 @@ defmodule ThreatShieldWeb.UserSettingsLive do
 
     case Accounts.apply_user_email(user, password, user_params) do
       {:ok, applied_user} ->
-        Accounts.deliver_user_update_email_instructions(
-          applied_user,
-          user.email,
-          &url(~p"/users/settings/confirm_email/#{&1}")
-        )
+        result =
+          Accounts.deliver_user_update_email_instructions(
+            applied_user,
+            user.email,
+            &url(~p"/users/settings/confirm_email/#{&1}")
+          )
 
-        info = "A link to confirm your email change has been sent to the new address."
-        {:noreply, socket |> put_flash(:info, info) |> assign(email_form_current_password: nil)}
+        socket
+        |> put_update_email_flash(result)
+        |> assign(email_form_current_password: nil)
+        |> noreply()
 
       {:error, changeset} ->
         {:noreply, assign(socket, :email_form, to_form(Map.put(changeset, :action, :insert)))}
@@ -167,5 +170,15 @@ defmodule ThreatShieldWeb.UserSettingsLive do
       {:error, changeset} ->
         {:noreply, assign(socket, password_form: to_form(changeset))}
     end
+  end
+
+  defp put_update_email_flash(socket, {:ok, _email}) do
+    info = "A link to confirm your email change has been sent to the new address."
+    put_flash(socket, :info, info)
+  end
+
+  defp put_update_email_flash(socket, {:error, _reason}) do
+    error = "The email to confirm your new address could not be sent. Please try again later."
+    put_flash(socket, :error, error)
   end
 end
