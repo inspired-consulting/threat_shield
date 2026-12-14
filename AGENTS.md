@@ -14,7 +14,7 @@ assess **risks**, and plan **mitigations**. An OpenAI-backed assistant suggests 
 
 - **Elixir** 1.20.5 / **OTP** 29.2 (see `.tool-versions`; CI and the `Dockerfile` pin the
   same versions). `mix.exs` requires Elixir `~> 1.20`.
-- **Phoenix** `~> 1.7` with **LiveView** `~> 0.20` — the UI is almost entirely LiveView.
+- **Phoenix** `~> 1.7` with **LiveView** `~> 1.2` — the UI is almost entirely LiveView.
 - **Ecto** + **Postgrex** over **PostgreSQL**.
 - **OpenAI** via the `openai` hex package (`gpt-3.5-turbo`, see `lib/threat_shield/ai.ex`).
 - Assets: **esbuild** + **tailwind**, run through Mix. JS dependencies (`chart.js`,

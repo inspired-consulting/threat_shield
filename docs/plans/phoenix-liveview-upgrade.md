@@ -3,9 +3,8 @@
 **Status:** in progress. Last updated 2026-12-14.
 
 The upgrade is done in three pull requests, deployed one after the other. Step 1 (Elixir,
-OTP, and minor updates) is built; the steps below are open. Both were tried in a copy of
-the repository on 2026-12-14, and all 199 tests passed. The trial did not cover the app in
-a browser or production.
+OTP, and minor updates) and step 2 (LiveView 1.2 and phoenix_html 4) are built; step 3 is
+open. It was tried in a copy of the repository on 2026-12-14, and all tests passed.
 
 | | Before | Target |
 |---|---|---|
@@ -16,23 +15,6 @@ a browser or production.
 
 Elixir 1.21 is only a release candidate and is not used.
 
-## Step 2: LiveView 1.2 and phoenix_html 4
-
-Go directly from 0.20 to 1.2. Phoenix stays on 1.7 in this step.
-
-- **Form errors:** LiveView 1.0 removed `phx-feedback-for`. In `input/1` in
-  `core_components.ex`, show errors only when `used_input?/1` is true, and remove the
-  `phx-no-feedback` classes and the variant in `assets/tailwind.config.js`. Without this,
-  forms show errors on fields that the user has not touched. No test detects this yet, so
-  add one.
-- **Current password:** add the virtual field `current_password` to `User` and cast it in
-  `validate_current_password/2`. Without this, the settings page shows no message for a
-  wrong password.
-- **Tests:** replace `floki` with `lazy_html`. Replace the five `:fl-contains` selectors
-  with the text filter of `element/3`.
-- **Check by hand:** forms, dialogs, flash messages, AI suggestions, the charts on the risk
-  board, and login.
-
 ## Step 3: Phoenix 1.8 and cleanup
 
 - Update Phoenix to 1.8 and `phoenix_live_dashboard` to 0.9.
@@ -41,7 +23,9 @@ Go directly from 0.20 to 1.2. Phoenix stays on 1.7 in this step.
 - Fix the remaining compiler warnings in our code: `live_flash/2` in `user_login_live.ex`,
   the `links` slot and the missing `for` in `ts_components.ex`, and the comparison with
   `nil` in `risk_analytics.ex`.
-- Update the version numbers in `AGENTS.md`.
+- Run `mix format` in a separate commit. The formatter of LiveView 1.2 replaces `<%= %>` with
+  `{}` in most templates.
+- Update the Phoenix version in `AGENTS.md`.
 
 ## Not included
 

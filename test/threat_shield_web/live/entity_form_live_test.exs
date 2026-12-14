@@ -161,6 +161,31 @@ defmodule ThreatShieldWeb.EntityFormLiveTest do
     refute Repo.get_by(Threat, description: "d")
   end
 
+  test "shows errors only for fields that the user has changed or submitted",
+       %{conn: conn, org_path: org_path} do
+    {:ok, view, _html} = live(conn, org_path)
+    view |> element(~s([phx-click="open-create-system-modal"])) |> render_click()
+
+    # The browser marks fields that the user has not changed yet with "_unused_".
+    html =
+      view
+      |> element("#system-form")
+      |> render_change(%{
+        "system" => %{"name" => "", "description" => "", "_unused_description" => ""}
+      })
+
+    assert count_blank_errors(html) == 1
+
+    html =
+      view
+      |> form("#system-form", system: %{name: "", description: ""})
+      |> render_submit()
+
+    assert count_blank_errors(html) == 2
+  end
+
+  defp count_blank_errors(html), do: length(String.split(html, "can&#39;t be blank")) - 1
+
   test "creates a mitigation for a risk and shows validation errors",
        %{conn: conn, threat: threat, risk: risk, org_path: org_path} do
     risk_path = org_path <> "/threats/#{threat.id}/risks/#{risk.id}"
