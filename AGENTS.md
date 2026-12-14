@@ -37,7 +37,7 @@ iex -S mix phx.server    # run with an interactive shell
 mix test                 # creates+migrates the test DB, then runs tests
 mix test path/to/test.exs:NN   # single test
 
-mix ecto.setup           # ecto.create + ecto.migrate + seeds
+mix ecto.setup           # ecto.create + ecto.migrate + seeds (demo data if DEMO_PASSWORD is set)
 mix ecto.reset           # ecto.drop + ecto.setup
 mix format               # format (see .formatter.exs)
 ```
@@ -163,6 +163,8 @@ only through `ThreatShield.AI`, so that tests can replace the client.
 - `lib/threat_shield/exporters/excel_exporter.ex` — Excel export (`/exports/excel`).
 - `lib/threat_shield/analytics/risk_analytics.ex` — risk analytics for the risk board.
 - `lib/threat_shield/quotas/` — quota tracking and enforcement.
+- `lib/threat_shield/demo_data.ex` — demo organisation for test environments, see
+  `docs/specs/demo-data.md`. Extend it when the data model changes.
 - `lib/threat_shield/const/` — static reference data (locations, retention times).
 
 ## Conventions
