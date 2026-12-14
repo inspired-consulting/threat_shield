@@ -47,9 +47,8 @@ defmodule ThreatShieldWeb.MembersLive.Index do
 
   @impl true
   def handle_info({ThreatShieldWeb.MembersLive.InviteForm, {:saved, invite}}, socket) do
-    UserNotifier.deliver_invite(invite)
-
     socket
+    |> put_invite_flash(UserNotifier.deliver_invite(invite))
     |> assign(
       organisation: %{
         socket.assigns.organisation
@@ -132,6 +131,18 @@ defmodule ThreatShieldWeb.MembersLive.Index do
         |> put_flash(:error, dgettext("members", "This invitation cannot be revoked."))
         |> noreply()
     end
+  end
+
+  # The form has already set the message for a successful invite.
+  defp put_invite_flash(socket, {:ok, _email}), do: socket
+
+  defp put_invite_flash(socket, {:error, _reason}) do
+    socket
+    |> clear_flash(:info)
+    |> put_flash(
+      :error,
+      dgettext("members", "The invite was created, but the email could not be sent.")
+    )
   end
 
   defp delete_by_id(list, id) do
