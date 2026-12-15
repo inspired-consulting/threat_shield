@@ -126,7 +126,10 @@ defmodule ThreatShield.Threats.Threat do
   def with_organisation_and_risks(query) do
     query
     |> join(:left, [threat: t], assoc(t, :risks), as: :risks)
-    |> preload([organisation: o, risks: r], organisation: o, risks: r)
+    |> preload([organisation: o, risks: r],
+      organisation: o,
+      risks: {r, owner_member: :user}
+    )
   end
 
   def with_org_components(query) do

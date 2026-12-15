@@ -76,6 +76,20 @@ defmodule ThreatShieldWeb.Helpers do
   end
 
   @spec format_monetary_amount(nil | number(), any()) :: nonempty_binary()
+  @doc """
+  A number with up to two decimals, for example 0.25 or 12.
+  """
+  def format_decimal(nil), do: "-"
+  def format_decimal(number) when is_integer(number), do: Integer.to_string(number)
+
+  def format_decimal(number) when is_float(number) do
+    rounded = Float.round(number, 2)
+
+    if rounded == trunc(rounded),
+      do: Integer.to_string(trunc(rounded)),
+      else: Float.to_string(rounded)
+  end
+
   def format_monetary_amount(number, currency \\ "EUR")
   def format_monetary_amount(nil, _currency), do: "-"
 

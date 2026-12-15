@@ -33,7 +33,14 @@ defmodule ThreatShieldWeb.Api.Entities do
     do: [component_id: :id, classification: Asset.classifications(), owner_member_id: :id]
 
   defp special_filters(:threat), do: [component_id: :id, asset_id: :id]
-  defp special_filters(:risk), do: [threat_id: :id, status: Ecto.Enum.values(Risk, :status)]
+
+  defp special_filters(:risk),
+    do: [
+      threat_id: :id,
+      status: Risk.statuses(),
+      treatment: Risk.treatments(),
+      owner_member_id: :id
+    ]
 
   defp special_filters(:mitigation),
     do: [risk_id: :id, status: Ecto.Enum.values(Mitigation, :status)]

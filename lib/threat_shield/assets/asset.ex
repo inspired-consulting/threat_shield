@@ -96,14 +96,6 @@ defmodule ThreatShield.Assets.Asset do
     end
   end
 
-  @doc """
-  True if the next review is before `today`.
-  """
-  def review_due?(%__MODULE__{next_review: %Date{} = next}, %Date{} = today),
-    do: Date.before?(next, today)
-
-  def review_due?(_asset, _today), do: false
-
   import Ecto.Query
 
   def from() do

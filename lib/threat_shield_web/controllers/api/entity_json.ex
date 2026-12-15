@@ -10,7 +10,7 @@ defmodule ThreatShieldWeb.Api.EntityJSON do
   alias ThreatShield.Mitigations.Mitigation
   alias ThreatShield.Owner
   alias ThreatShield.Page
-  alias ThreatShield.Risks.Risk
+  alias ThreatShield.Risks.{Risk, RiskScale}
   alias ThreatShield.Components.Component
   alias ThreatShield.Threats.Threat
 
@@ -41,8 +41,25 @@ defmodule ThreatShieldWeb.Api.EntityJSON do
     |> Map.put(:asset_ids, Links.ids(threat.assets))
   end
 
-  def data(%Risk{} = risk),
-    do: fields(risk, @base ++ ~w(threat_id status severity probability estimated_cost)a)
+  # The organisation must be loaded for its risk scale.
+  def data(%Risk{organisation: %Organisation{} = organisation} = risk) do
+    scale = RiskScale.of(organisation)
+
+    risk
+    |> fields(
+      @base ++
+        ~w(threat_id status treatment likelihood impact target_likelihood target_impact
+           rating_reason cost_per_event events_per_year owner_member_id owner_text
+           last_review next_review)a
+    )
+    |> Map.merge(%{
+      score: Risk.score(risk),
+      level: Risk.level(risk, scale),
+      target_score: Risk.score(risk, :target),
+      target_level: Risk.level(risk, scale, :target),
+      owner_name: Owner.label(risk)
+    })
+  end
 
   def data(%Mitigation{} = mitigation) do
     fields(
@@ -60,6 +77,7 @@ defmodule ThreatShieldWeb.Api.EntityJSON do
     organisation
     |> data()
     |> Map.put(:members, for({name, id} <- members, do: %{id: id, name: name}))
+    |> Map.put(:risk_scale, RiskScale.to_map(RiskScale.of(organisation)))
   end
 
   def page(%Page{} = page) do

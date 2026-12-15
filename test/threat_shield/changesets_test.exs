@@ -61,15 +61,29 @@ defmodule ThreatShield.ChangesetsTest do
 
   test "risk numbers have ranges" do
     changeset =
-      Risk.changeset(%Risk{}, %{severity: 5.5, probability: -1, estimated_cost: 3_000_000_000})
+      Risk.changeset(%Risk{}, %{
+        likelihood: 6,
+        impact: 0,
+        target_likelihood: "x",
+        treatment: "ignore",
+        status: "mitigated",
+        events_per_year: -1,
+        cost_per_event: 3_000_000_000
+      })
 
     errors = errors_on(changeset)
-    assert errors.severity == ["must be less than or equal to 5"]
-    assert errors.probability == ["must be greater than or equal to 0"]
-    assert errors.estimated_cost == ["must be less than or equal to 2147483647"]
 
-    valid = Risk.changeset(%Risk{}, %{severity: 5, probability: 0, estimated_cost: 1_000_000})
-    refute Map.has_key?(errors_on(valid), :severity)
+    for field <- [:likelihood, :impact, :target_likelihood, :treatment, :status] do
+      assert errors[field] == ["is invalid"]
+    end
+
+    assert errors.events_per_year == ["must be greater than or equal to 0"]
+    assert errors.cost_per_event == ["must be less than or equal to 2147483647"]
+
+    valid =
+      Risk.changeset(%Risk{}, %{likelihood: 5, impact: 1, events_per_year: 0, cost_per_event: 1})
+
+    assert Map.keys(errors_on(valid)) -- [:name, :description] == []
   end
 
   test "asset protection levels are from 1 to 5, and the classification is a known level" do

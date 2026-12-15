@@ -21,31 +21,50 @@
 
   <:attribute>
     <div>
-      <.label>{dgettext("risks", "System")}</.label>
+      <.label>{dgettext("risks", "Components")}</.label>
       <p>{component_label(@risk)}</p>
     </div>
     <div>
-      <.label>{dgettext("risks", "Asset")}</.label>
+      <.label>{dgettext("risks", "Assets")}</.label>
       <p>{asset_label(@risk)}</p>
     </div>
     <div>
-      <.label>{dgettext("risks", "Frequency of incidences per year")}</.label>
-      <p>{format_number(@risk.probability)}</p>
+      <.label>{dgettext("risks", "Current rating")}</.label>
+      <.rating_text risk={@risk} scale={@scale} target={false} />
     </div>
     <div>
-      <.label>{dgettext("risks", "Estimated cost per incidence")}</.label>
-      <p>{format_monetary_amount(@risk.estimated_cost)}</p>
+      <.label>{dgettext("risks", "Target rating")}</.label>
+      <.rating_text risk={@risk} scale={@scale} target={true} />
     </div>
     <div>
-      <.label>{dgettext("risks", "Risk costs per year")}</.label>
-      <p>{format_monetary_amount(Risk.estimated_risk_cost(@risk))}</p>
+      <.label>{dgettext("risks", "Treatment")}</.label>
+      <p>{Risk.treatment_label(@risk.treatment) || dgettext("risks", "not decided")}</p>
+    </div>
+    <div :if={@risk.rating_reason}>
+      <.label>{dgettext("risks", "Reason for the rating")}</.label>
+      <p class="whitespace-pre-line">{@risk.rating_reason}</p>
     </div>
     <div>
-      <.label>{dgettext("risks", "Severity")}</.label>
-      <.criticality_badge
-        value={@risk.severity}
-        title={dgettext("risks", "Severity - from 0 to 5")}
-      />
+      <.label>{dgettext("risks", "Owner")}</.label>
+      <p :if={Owner.label(@risk)}>{Owner.label(@risk)}</p>
+      <p :if={!Owner.label(@risk)} class="text-gray-500">{dgettext("risks", "no owner")}</p>
+    </div>
+    <div>
+      <.label>{dgettext("risks", "Reviews")}</.label>
+      <p>{dgettext("risks", "Last")}: {@risk.last_review || "-"}</p>
+      <p>
+        {dgettext("risks", "Next")}: {@risk.next_review || "-"}
+        <span :if={Review.due?(@risk, Date.utc_today())} class="text-red-700 font-semibold">
+          {dgettext("risks", "overdue")}
+        </span>
+      </p>
+    </div>
+    <div>
+      <.label>{dgettext("risks", "Cost estimate")}</.label>
+      <p>
+        {format_monetary_amount(@risk.cost_per_event)} × {format_decimal(@risk.events_per_year)}
+        {dgettext("risks", "per year")} = {format_monetary_amount(Risk.cost_per_year(@risk))}
+      </p>
     </div>
   </:attribute>
 </.entity_info>

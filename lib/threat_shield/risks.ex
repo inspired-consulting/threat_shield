@@ -5,6 +5,7 @@ defmodule ThreatShield.Risks do
 
   import Ecto.Query, warn: false
   alias ThreatShield.Keys
+  alias ThreatShield.Owner
   alias ThreatShield.Page
   alias ThreatShield.Repo
   alias ThreatShield.Scope
@@ -21,6 +22,7 @@ defmodule ThreatShield.Risks do
     |> Risk.with_organisation()
     |> Risk.with_org_components()
     |> Risk.with_mitigations()
+    |> Risk.with_owner()
     |> Repo.one!()
   end
 
@@ -29,6 +31,7 @@ defmodule ThreatShield.Risks do
     |> Risk.for_user(user_id)
     |> Risk.where_organisation(org_id)
     |> Risk.preload_threat()
+    |> Risk.with_owner()
     |> Repo.all()
   end
 
@@ -58,10 +61,14 @@ defmodule ThreatShield.Risks do
     query
     |> Risk.for_user(user.id)
     |> Risk.where_organisation(organisation.id)
+    |> Risk.with_owner()
+    |> preload([organisation: o], organisation: o)
   end
 
   @doc """
   Creates a risk. With the option `auto_key: true`, it gets the next key if it has none.
+
+  `attrs` can name an owner with `owner_member_id`, see `ThreatShield.Owner`.
   """
   def create_risk(%User{id: user_id}, threat_id, attrs \\ %{}, opts \\ []) do
     Repo.transaction(fn ->
@@ -72,22 +79,26 @@ defmodule ThreatShield.Risks do
 
       %Risk{organisation_id: threat.organisation_id}
       |> Risk.changeset(attrs)
+      |> Owner.put(attrs, threat.organisation_id)
       |> Ecto.Changeset.put_assoc(:threat, threat)
       |> Keys.insert_or_rollback(threat.organisation_id, opts)
+      |> Repo.preload([:organisation | Owner.preload()])
     end)
   end
 
   def update_risk(%User{id: user_id}, %Risk{id: risk_id} = risk, attrs) do
     Repo.transaction(fn ->
-      %Risk{key: key} =
+      %Risk{key: key, organisation_id: org_id, owner_member_id: owner_member_id} =
         Risk.get(risk_id)
         |> Risk.for_user(user_id, :edit_risk)
         |> Repo.one!()
 
-      # The given risk can be older than a key that somebody else has set.
-      %Risk{risk | key: key}
+      # The given risk can be older than a key or an owner that somebody else has set.
+      %Risk{risk | key: key, owner_member_id: owner_member_id}
       |> Risk.changeset(attrs)
+      |> Owner.put(attrs, org_id)
       |> Keys.update_or_rollback()
+      |> Repo.preload(Owner.preload(), force: true)
     end)
   end
 

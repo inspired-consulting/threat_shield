@@ -7,6 +7,7 @@ defmodule ThreatShield.Organisations do
   alias ThreatShield.Repo
 
   alias ThreatShield.Accounts.{User, Organisation, Membership, RBAC}
+  alias ThreatShield.Risks.RiskScale
 
   @doc """
   Returns the list of organisations, where the user is a member of.
@@ -77,6 +78,33 @@ defmodule ThreatShield.Organisations do
       |> Repo.update_or_rollback()
     end)
   end
+
+  @doc """
+  Changes the risk scale of the organisation. Needs the right `:edit_risk_scale`.
+  """
+  def update_risk_scale(%User{id: user_id}, org_id, attrs) do
+    Repo.transaction(fn ->
+      Organisation.get(org_id)
+      |> Organisation.for_user(user_id, :edit_risk_scale)
+      |> Repo.one!()
+      |> with_scale()
+      |> Organisation.risk_scale_changeset(attrs)
+      |> Repo.update_or_rollback()
+    end)
+  end
+
+  @doc """
+  A changeset of the risk scale for a form. It starts with the default scale if the
+  organisation has none.
+  """
+  def change_risk_scale(%Organisation{} = organisation, attrs \\ %{}) do
+    organisation
+    |> with_scale()
+    |> Organisation.risk_scale_changeset(attrs)
+  end
+
+  defp with_scale(%Organisation{} = organisation),
+    do: %Organisation{organisation | risk_scale: RiskScale.of(organisation)}
 
   def change_organisation(%Organisation{} = organisation, attrs \\ %{}) do
     Organisation.changeset(organisation, attrs)

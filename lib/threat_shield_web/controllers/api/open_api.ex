@@ -7,7 +7,7 @@ defmodule ThreatShieldWeb.Api.OpenApi do
   alias ThreatShield.Assets.Asset
   alias ThreatShield.Keys
   alias ThreatShield.Mitigations.Mitigation
-  alias ThreatShield.Risks.Risk
+  alias ThreatShield.Risks.{Risk, RiskScale}
   alias ThreatShield.Components.Component
 
   @entities [
@@ -137,7 +137,16 @@ defmodule ThreatShieldWeb.Api.OpenApi do
   end
 
   defp filters("Threat"), do: [linked_filter("component_id"), linked_filter("asset_id")]
-  defp filters("Risk"), do: [id_filter("threat_id"), query("status", status(Risk))]
+
+  defp filters("Risk") do
+    [
+      id_filter("threat_id"),
+      query("status", status(Risk)),
+      query("treatment", %{type: "string", enum: Risk.treatments()}),
+      id_filter("owner_member_id")
+    ]
+  end
+
   defp filters("Mitigation"), do: [id_filter("risk_id"), query("status", status(Mitigation))]
   defp filters(_name), do: []
 
@@ -181,6 +190,7 @@ defmodule ThreatShieldWeb.Api.OpenApi do
           "name" => %{type: "string"},
           "location" => %{type: ["string", "null"]},
           "attributes" => attributes(names(Organisation.attributes()), ["object", "null"]),
+          "risk_scale" => risk_scale(),
           "members" => %{
             type: "array",
             readOnly: true,
@@ -286,22 +296,9 @@ defmodule ThreatShieldWeb.Api.OpenApi do
         description: "The highest of confidentiality, integrity, and availability"
       },
       "classification" => Map.put(optional("string"), :enum, [nil | Asset.classifications()]),
-      "owner_member_id" =>
-        optional("integer",
-          description:
-            "The owner, a member of the organisation: an id from the members of " <>
-              "GET /organisation. Cannot be set together with owner_text."
-        ),
-      "owner_text" =>
-        optional("string",
-          maxLength: 100,
-          description: "The owner as a text, for example a role, if it is not a member."
-        ),
-      "owner_name" => %{
-        type: ["string", "null"],
-        readOnly: true,
-        description: "The name of the member, or owner_text. Null if there is no owner."
-      },
+      "owner_member_id" => owner_member(),
+      "owner_text" => owner_text(),
+      "owner_name" => owner_name(),
       "last_review" => date,
       "next_review" => date
     }
@@ -311,13 +308,52 @@ defmodule ThreatShieldWeb.Api.OpenApi do
     do: %{"component_ids" => links("components"), "asset_ids" => links("assets")}
 
   defp fields("Risk") do
+    level = fn axis ->
+      optional("integer",
+        minimum: 1,
+        maximum: 5,
+        description: "#{axis} on the risk scale of the organisation, see GET /organisation"
+      )
+    end
+
+    score = fn text ->
+      %{type: ["integer", "null"], readOnly: true, description: "#{text}, from 1 to 25"}
+    end
+
+    risk_level = fn text ->
+      %{
+        type: ["string", "null"],
+        enum: [nil | RiskScale.risk_levels()],
+        readOnly: true,
+        description: "The level of the #{text} on the risk scale of the organisation"
+      }
+    end
+
     %{
       "status" => status(Risk),
-      "severity" => scale(),
-      "probability" =>
-        optional("number", minimum: 0, description: "Expected number of incidents per year"),
-      "estimated_cost" =>
-        optional("integer", minimum: 0, maximum: 2_147_483_647, description: "Cost per incident")
+      "treatment" => Map.put(optional("string"), :enum, [nil | Risk.treatments()]),
+      "likelihood" => level.("Current likelihood"),
+      "impact" => level.("Current impact"),
+      "target_likelihood" => level.("Likelihood after the treatment"),
+      "target_impact" => level.("Impact after the treatment"),
+      "score" => score.("Likelihood × impact"),
+      "level" => risk_level.("score"),
+      "target_score" => score.("Target likelihood × target impact"),
+      "target_level" => risk_level.("target score"),
+      "rating_reason" => optional("string", maxLength: 2000),
+      "cost_per_event" =>
+        optional("integer",
+          minimum: 0,
+          maximum: 2_147_483_647,
+          description: "Estimated cost of one event. It does not change the level."
+        ),
+      "events_per_year" =>
+        optional("number", minimum: 0, description: "Expected events per year"),
+      "owner_member_id" => owner_member(),
+      "owner_text" => owner_text(),
+      "owner_name" => owner_name(),
+      "last_review" => optional("string", format: "date"),
+      "next_review" => optional("string", format: "date")
     }
   end
 
@@ -341,6 +377,49 @@ defmodule ThreatShieldWeb.Api.OpenApi do
     }
   end
 
+  defp risk_scale() do
+    level =
+      object(%{"name" => %{type: "string"}, "description" => %{type: ["string", "null"]}})
+
+    levels = %{type: "array", items: level, minItems: 5, maxItems: 5}
+
+    object(%{
+      "likelihood" => levels,
+      "impact" => levels,
+      "medium_from" => %{type: "integer", description: "The lowest score of the level medium"},
+      "high_from" => %{type: "integer", description: "The lowest score of the level high"}
+    })
+    |> Map.merge(%{
+      readOnly: true,
+      description:
+        "The scale on which the organisation rates its risks. The levels have the numbers 1 to 5. " <>
+          "Owners change it on the page Risk scale."
+    })
+  end
+
+  defp owner_member() do
+    optional("integer",
+      description:
+        "The owner, a member of the organisation: an id from the members of " <>
+          "GET /organisation. Cannot be set together with owner_text."
+    )
+  end
+
+  defp owner_text() do
+    optional("string",
+      maxLength: 100,
+      description: "The owner as a text, for example a role, if it is not a member."
+    )
+  end
+
+  defp owner_name() do
+    %{
+      type: ["string", "null"],
+      readOnly: true,
+      description: "The name of the member, or owner_text. Null if there is no owner."
+    }
+  end
+
   defp links(kind) do
     %{
       type: "array",
@@ -361,7 +440,6 @@ defmodule ThreatShieldWeb.Api.OpenApi do
   defp names(attributes), do: Enum.map(attributes, & &1.name)
 
   defp status(schema), do: %{type: "string", enum: Ecto.Enum.values(schema, :status)}
-  defp scale(), do: optional("number", minimum: 0, maximum: 5)
   defp optional(type, opts \\ []), do: Map.merge(%{type: [type, "null"]}, Map.new(opts))
 
   defp id_filter(name), do: query(name, %{type: "integer"})

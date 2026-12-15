@@ -51,6 +51,8 @@ defmodule ThreatShield.Accounts.Organisation do
     field :location, :string
     field :attributes, :map
     field :quotas, :map, default: %{ai_requests_per_month: 100}
+    # Null: the default scale, see `ThreatShield.Risks.RiskScale.of/1`
+    embeds_one :risk_scale, ThreatShield.Risks.RiskScale, on_replace: :update
 
     many_to_many :users, ThreatShield.Accounts.User, join_through: "memberships"
 
@@ -75,6 +77,15 @@ defmodule ThreatShield.Accounts.Organisation do
     |> validate_length(:name, max: 255)
     |> validate_length(:location, max: 255)
     |> DynamicAttribute.validate_values(:attributes)
+  end
+
+  @doc """
+  Changes the risk scale, see `ThreatShield.Risks.RiskScale`.
+  """
+  def risk_scale_changeset(organisation, attrs) do
+    organisation
+    |> cast(attrs, [])
+    |> cast_embed(:risk_scale, required: true)
   end
 
   def attributes() do
