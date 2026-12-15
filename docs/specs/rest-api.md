@@ -52,7 +52,7 @@ client, also if the user is a member there.
 - A list: `{"data": [...], "page": 1, "page_size": 50, "total": 120}`, ordered by id. The
   parameters `page` and `page_size` (at most 100) select the page.
 - Filters: `key` for all entities; `parent_id` and `system` (`true` or `false`) for components;
-  `component_id` for assets; `component_id` and `asset_id` for threats, which find the entities
+  `component_id`, `classification`, and `owner_member_id` for assets; `component_id` and `asset_id` for threats, which find the entities
   that are linked to it; `threat_id` and `status` for risks; `risk_id` and `status` for
   mitigations. An unknown parameter is an error.
 
@@ -68,7 +68,8 @@ client, also if the user is a member there.
 - A risk needs a `threat_id` and a mitigation a `risk_id` when it is created. They cannot be
   changed later.
 - Read-only and unknown fields are ignored, so a client can send back an entity that it has read.
-- `criticality_overall` is at least the average of the other three values of an asset.
+- The owner of an asset is `owner_member_id` or `owner_text`, not both. The ids of the members
+  are in `GET /organisation`. To change from one to the other, send `null` for the old field.
 
 ## Errors
 

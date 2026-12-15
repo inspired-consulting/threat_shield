@@ -214,6 +214,15 @@ defmodule ThreatShield.AITest do
 
     {_system_prompt, user_prompt} = prompts()
     assert user_prompt =~ ~s(component "Web shop" and the asset 'Customer data'.)
+
+    asset = %{asset | classification: :confidential, confidentiality: 5, availability: 2}
+    AI.suggest_threats(Scope.for(user, organisation, asset: asset))
+
+    {_system_prompt, user_prompt} = prompts()
+
+    assert user_prompt =~
+             "the asset 'Customer data' (classification confidential; " <>
+               "protection need: confidentiality very high, availability low)."
   end
 
   test "suggest_risks_for_threat/2", %{user: user, organisation: organisation, threat: threat} do

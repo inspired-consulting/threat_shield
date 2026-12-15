@@ -56,27 +56,5 @@ defmodule ThreatShield.AssetsTest do
       assert {:error, _} = Assets.update_asset(user, Assets.get_asset!(user, asset.id), attrs)
       assert (Asset |> Repo.get!(asset.id) |> Repo.preload(:components)).components == []
     end
-
-    test "create and update calculate the overall criticality" do
-      user = AccountsFixtures.user_fixture()
-      organisation = OrganisationsFixtures.organisation_fixture(user)
-
-      asset =
-        AssetsFixtures.asset_fixture(user, organisation, %{
-          criticality_loss: 1,
-          criticality_theft: 2,
-          criticality_publication: 3
-        })
-
-      assert asset.criticality_overall == 2.0
-
-      asset = Assets.get_asset!(user, asset.id)
-      {:ok, asset} = Assets.update_asset(user, asset, %{criticality_loss: 4})
-      assert asset.criticality_overall == 3.0
-
-      asset = Assets.get_asset!(user, asset.id)
-      {:ok, asset} = Assets.update_asset(user, asset, %{criticality_overall: 5})
-      assert asset.criticality_overall == 5.0
-    end
   end
 end

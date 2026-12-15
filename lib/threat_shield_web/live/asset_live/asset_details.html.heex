@@ -22,37 +22,51 @@
       <.entity_links entities={@asset.components} />
     </div>
   </:attribute>
+  <:attribute>
+    <div>
+      <.label>{dgettext("assets", "Classification")}</.label>
+      <p>{Asset.classification_label(@asset.classification) || "-"}</p>
+    </div>
+  </:attribute>
+  <:attribute>
+    <div>
+      <.label>{dgettext("assets", "Owner")}</.label>
+      <p :if={Owner.label(@asset)}>{Owner.label(@asset)}</p>
+      <p :if={!Owner.label(@asset)} class="text-gray-500">{dgettext("assets", "no owner")}</p>
+    </div>
+  </:attribute>
+  <:attribute>
+    <div>
+      <.label>{dgettext("assets", "Reviews")}</.label>
+      <p>{dgettext("assets", "Last")}: {@asset.last_review || "-"}</p>
+      <p>
+        {dgettext("assets", "Next")}: {@asset.next_review || "-"}
+        <span :if={Asset.review_due?(@asset, Date.utc_today())} class="text-red-700 font-semibold">
+          {dgettext("assets", "overdue")}
+        </span>
+      </p>
+    </div>
+  </:attribute>
 
   <:custom>
     <hr class="my-5" />
     <div class="grid grid-cols-4 gap-4 w-full">
       <div class="bg-gray-100 px-4 py-3 rounded-md border-2 border-purple-200">
         <.criticality_display
-          name="criticality_overall"
-          value={@asset.criticality_overall}
-          label={dgettext("assets", "Criticality overall")}
-          readonly
+          name="protection_need"
+          value={Asset.protection_need(@asset)}
+          label={dgettext("assets", "Protection need")}
         />
       </div>
-      <div class="bg-gray-100 px-4 py-3 rounded-md">
+      <div
+        :for={{field, label} <- AssetForm.protection_labels()}
+        class="bg-gray-100 px-4 py-3 rounded-md"
+      >
         <.criticality_display
-          name="criticality_loss"
-          value={@asset.criticality_loss}
-          label={dgettext("assets", "Criticality of loss")}
-        />
-      </div>
-      <div class="bg-gray-100 px-4 py-3 rounded-md">
-        <.criticality_display
-          name="criticality_theft"
-          value={@asset.criticality_theft}
-          label={dgettext("assets", "Criticality of theft")}
-        />
-      </div>
-      <div class="bg-gray-100 px-4 py-3 rounded-md">
-        <.criticality_display
-          name="criticality_publication"
-          value={@asset.criticality_publication}
-          label={dgettext("assets", "Criticality of publication")}
+          name={field}
+          value={Map.get(@asset, field)}
+          label={label}
+          title={Asset.level_label(Map.get(@asset, field))}
         />
       </div>
     </div>

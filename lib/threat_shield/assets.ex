@@ -6,6 +6,7 @@ defmodule ThreatShield.Assets do
   import Ecto.Query, warn: false
   alias ThreatShield.Keys
   alias ThreatShield.Links
+  alias ThreatShield.Owner
   alias ThreatShield.Page
   alias ThreatShield.Repo
   alias ThreatShield.Scope
@@ -20,6 +21,7 @@ defmodule ThreatShield.Assets do
     |> Asset.for_user(user_id)
     |> Asset.preload_organisation()
     |> Asset.with_links()
+    |> Asset.with_owner()
     |> Asset.with_threats()
     |> Asset.with_org_components()
     |> Asset.with_org_assets()
@@ -33,6 +35,7 @@ defmodule ThreatShield.Assets do
     |> Asset.for_organisation(org_id)
     |> Asset.with_threats()
     |> Asset.with_links()
+    |> Asset.with_owner()
     |> Repo.all()
   end
 
@@ -50,6 +53,7 @@ defmodule ThreatShield.Assets do
     |> Asset.where_component(component_ids)
     |> Asset.with_threats()
     |> Asset.with_links()
+    |> Asset.with_owner()
     |> Repo.all()
     |> Enum.map(fn %Asset{} = asset ->
       origins =
@@ -93,30 +97,25 @@ defmodule ThreatShield.Assets do
     |> Asset.for_organisation(organisation.id)
     |> Asset.preload_organisation()
     |> Asset.with_links()
+    |> Asset.with_owner()
   end
 
   @doc """
   A new asset for the form, linked to the component if one is given.
   """
   def prepare_asset(component \\ nil) do
-    %Asset{
-      components: if(component, do: [component], else: []),
-      criticality_loss: 0.0,
-      criticality_theft: 0.0,
-      criticality_publication: 0.0,
-      criticality_overall: 0.0
-    }
+    %Asset{components: if(component, do: [component], else: []), owner_member: nil}
   end
 
   def change_asset(%Asset{} = asset, attrs \\ %{}) do
     Asset.changeset(asset, attrs)
-    |> update_overall_criticality()
   end
 
   @doc """
   Creates an asset. With the option `auto_key: true`, it gets the next key if it has none.
 
-  `attrs` can link it with `component_ids`, see `ThreatShield.Links`.
+  `attrs` can link it with `component_ids`, see `ThreatShield.Links`, and name an owner with
+  `owner_member_id`, see `ThreatShield.Owner`.
   """
   def create_asset(
         %User{id: user_id},
@@ -131,9 +130,10 @@ defmodule ThreatShield.Assets do
 
       %Asset{organisation: organisation, components: []}
       |> Asset.changeset(attrs)
-      |> update_overall_criticality()
+      |> Owner.put(attrs, org_id)
       |> Links.put(attrs, :component_ids, :components, Component, org_id)
       |> Keys.insert_or_rollback(org_id, opts)
+      |> Repo.preload(Owner.preload())
     end)
   end
 
@@ -151,9 +151,10 @@ defmodule ThreatShield.Assets do
 
       asset
       |> Asset.changeset(attrs)
-      |> update_overall_criticality()
+      |> Owner.put(attrs, org_id)
       |> Links.put(attrs, :component_ids, :components, Component, org_id)
       |> Keys.update_or_rollback()
+      |> Repo.preload(Owner.preload(), force: true)
     end)
   end
 
@@ -169,14 +170,6 @@ defmodule ThreatShield.Assets do
     }
 
     create_asset(scope.user, scope.organisation, attrs, auto_key: true)
-  end
-
-  defp update_overall_criticality(%Ecto.Changeset{} = asset_cs) do
-    asset = Ecto.Changeset.apply_changes(asset_cs)
-    crit = Asset.calc_overall_criticality(asset)
-
-    asset_cs
-    |> Ecto.Changeset.put_change(:criticality_overall, crit)
   end
 
   def delete_asset_by_id(%User{id: user_id}, asset_id) do

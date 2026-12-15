@@ -5,6 +5,9 @@ defmodule ThreatShieldWeb.AssetLive.AssetsList do
   alias ThreatShield.Scope
   alias ThreatShieldWeb.AiSuggestions
   alias ThreatShield.Assets
+  alias ThreatShield.Assets.Asset
+  alias ThreatShield.Owner
+  alias ThreatShieldWeb.AssetLive.AssetForm
 
   alias ThreatShield.Accounts.Organisation
   alias ThreatShield.Components.Component
@@ -87,30 +90,16 @@ defmodule ThreatShieldWeb.AssetLive.AssetsList do
           </:col>
           <:col :let={asset}>{asset.description}</:col>
           <:col :let={asset}>
-            <.criticality_badge
-              value={asset.criticality_overall}
-              title={dgettext("assets", "Criticality overall")}
-            />
+            <p>{Asset.classification_label(asset.classification)}</p>
+            <p class="text-gray-500 text-xs">{Owner.label(asset)}</p>
+            <p :if={Asset.review_due?(asset, @today)} class="text-red-700 text-xs font-semibold">
+              {dgettext("assets", "review overdue")}
+            </p>
           </:col>
           <:col :let={asset}>
             <.criticality_badge
-              value={asset.criticality_loss}
-              title={dgettext("assets", "Criticality of loss")}
-              size_classes="w-8 h-8 leading-7"
-            />
-          </:col>
-          <:col :let={asset}>
-            <.criticality_badge
-              value={asset.criticality_theft}
-              title={dgettext("assets", "Criticality of theft")}
-              size_classes="w-8 h-8 leading-7"
-            />
-          </:col>
-          <:col :let={asset}>
-            <.criticality_badge
-              value={asset.criticality_publication}
-              title={dgettext("assets", "Criticality of publication")}
-              size_classes="w-8 h-8 leading-7"
+              value={Asset.protection_need(asset)}
+              title={protection_title(asset)}
             />
           </:col>
         </.stacked_list>
@@ -171,6 +160,7 @@ defmodule ThreatShieldWeb.AssetLive.AssetsList do
   def update(assigns, socket) do
     socket
     |> assign(assigns)
+    |> assign(today: Date.utc_today())
     |> load_and_filter_assets(assigns)
     |> ok()
   end
@@ -233,6 +223,16 @@ defmodule ThreatShieldWeb.AssetLive.AssetsList do
 
     socket
     |> assign(assets: assets)
+  end
+
+  # for example "Protection need: Confidentiality 5, Integrity -, Availability 3"
+  defp protection_title(%Asset{} = asset) do
+    values =
+      Enum.map_join(AssetForm.protection_labels(), ", ", fn {field, label} ->
+        "#{label} #{Map.get(asset, field) || "-"}"
+      end)
+
+    dgettext("assets", "Protection need") <> ": " <> values
   end
 
   defp components_of_organisation(%Organisation{} = organisation) do

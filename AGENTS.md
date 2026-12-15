@@ -107,7 +107,7 @@ schema — security is in the query, not just the UI.
   parent with `for_user/3` and set it with `put_assoc`.
 - **Check references against the organisation.** When an entity points to another one
   (a threat to components or assets), verify that both belong to the same organisation;
-  `ThreatShield.Links` does it for the many-to-many links.
+  `ThreatShield.Links` does it for the many-to-many links, `ThreatShield.Owner` for owners.
 - **Organisation rights go through `Rights`, never through `RBAC`.** `RBAC` returns false
   for every organisation right.
 - **Invites are matched by email address.** They are listed and accepted only for users

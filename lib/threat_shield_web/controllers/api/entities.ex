@@ -9,6 +9,7 @@ defmodule ThreatShieldWeb.Api.Entities do
   import ThreatShieldWeb.Api.Params
 
   alias ThreatShield.Assets
+  alias ThreatShield.Assets.Asset
   alias ThreatShield.Mitigations
   alias ThreatShield.Mitigations.Mitigation
   alias ThreatShield.Risks
@@ -27,7 +28,10 @@ defmodule ThreatShieldWeb.Api.Entities do
   def filters(kind), do: [{:key, :key} | special_filters(kind)]
 
   defp special_filters(:component), do: [parent_id: :id, system: :boolean]
-  defp special_filters(:asset), do: [component_id: :id]
+
+  defp special_filters(:asset),
+    do: [component_id: :id, classification: Asset.classifications(), owner_member_id: :id]
+
   defp special_filters(:threat), do: [component_id: :id, asset_id: :id]
   defp special_filters(:risk), do: [threat_id: :id, status: Ecto.Enum.values(Risk, :status)]
 

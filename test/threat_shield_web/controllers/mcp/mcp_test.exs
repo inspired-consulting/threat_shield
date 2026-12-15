@@ -315,8 +315,8 @@ defmodule ThreatShieldWeb.McpTest do
             {"create_asset", %{name: "New"}, "Missing arguments: description"},
             {"create_asset", %{name: "New", description: "Text", titel: "x"},
              "Unknown arguments: titel"},
-            {"create_asset", %{name: "New", description: "Text", criticality_loss: 9},
-             "criticality_loss"},
+            {"create_asset", %{name: "New", description: "Text", confidentiality: 9},
+             "confidentiality"},
             {"update_asset", %{name: "New"}, "Missing arguments: id"},
             {"get_entity", %{kind: "asset", id: "x"}, "does not exist"}
           ] do

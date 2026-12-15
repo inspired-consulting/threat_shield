@@ -13,6 +13,7 @@ defmodule ThreatShieldWeb.EntityFormLiveTest do
   alias ThreatShield.Repo
   alias ThreatShield.Components
   alias ThreatShield.Accounts.Organisation
+  alias ThreatShield.Accounts.Membership
   alias ThreatShield.Assets.Asset
   alias ThreatShield.Mitigations.Mitigation
   alias ThreatShield.Risks.Risk
@@ -222,6 +223,50 @@ defmodule ThreatShieldWeb.EntityFormLiveTest do
 
     assert %Asset{} = asset = Repo.get_by!(Asset, name: "Customer data")
     assert asset.organisation_id == organisation.id
+  end
+
+  test "rates an asset and names its owner",
+       %{conn: conn, user: user, organisation: organisation, org_path: org_path} do
+    asset = ThreatShield.AssetsFixtures.asset_fixture(user, organisation, %{name: "Orders"})
+    member = Repo.get_by!(Membership, user_id: user.id, organisation_id: organisation.id)
+
+    {:ok, view, _html} = live(conn, "#{org_path}/assets/#{asset.id}/show/edit")
+
+    html =
+      view
+      |> form("#asset-form",
+        asset: %{owner_member_id: member.id, owner_text: "Sales", confidentiality: 4}
+      )
+      |> render_submit()
+
+    assert html =~ "choose a member or enter a text, not both"
+
+    view
+    |> form("#asset-form",
+      asset: %{
+        confidentiality: 4,
+        availability: 2,
+        classification: "confidential",
+        owner_member_id: member.id,
+        owner_text: "",
+        next_review: "2020-01-01"
+      }
+    )
+    |> render_submit()
+
+    assert %Asset{confidentiality: 4, availability: 2, classification: :confidential} =
+             asset = Repo.get!(Asset, asset.id)
+
+    assert asset.owner_member_id == member.id
+
+    {:ok, _view, html} = live(conn, "#{org_path}/assets/#{asset.id}")
+    assert html =~ user.email
+    assert html =~ "overdue"
+
+    {:ok, view, _html} = live(conn, org_path)
+    html = switch_tab(view, "assets")
+    assert html =~ "confidential"
+    assert html =~ "review overdue"
   end
 
   test "creates a threat from the threats list",

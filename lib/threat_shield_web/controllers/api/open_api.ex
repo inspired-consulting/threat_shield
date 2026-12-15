@@ -4,6 +4,7 @@ defmodule ThreatShieldWeb.Api.OpenApi do
   """
 
   alias ThreatShield.Accounts.Organisation
+  alias ThreatShield.Assets.Asset
   alias ThreatShield.Keys
   alias ThreatShield.Mitigations.Mitigation
   alias ThreatShield.Risks.Risk
@@ -127,7 +128,14 @@ defmodule ThreatShieldWeb.Api.OpenApi do
     ]
   end
 
-  defp filters("Asset"), do: [linked_filter("component_id")]
+  defp filters("Asset") do
+    [
+      linked_filter("component_id"),
+      query("classification", %{type: "string", enum: Asset.classifications()}),
+      id_filter("owner_member_id")
+    ]
+  end
+
   defp filters("Threat"), do: [linked_filter("component_id"), linked_filter("asset_id")]
   defp filters("Risk"), do: [id_filter("threat_id"), query("status", status(Risk))]
   defp filters("Mitigation"), do: [id_filter("risk_id"), query("status", status(Mitigation))]
@@ -172,7 +180,13 @@ defmodule ThreatShieldWeb.Api.OpenApi do
         |> Map.merge(%{
           "name" => %{type: "string"},
           "location" => %{type: ["string", "null"]},
-          "attributes" => attributes(names(Organisation.attributes()), ["object", "null"])
+          "attributes" => attributes(names(Organisation.attributes()), ["object", "null"]),
+          "members" => %{
+            type: "array",
+            readOnly: true,
+            description: "The members. Their ids are the values for owner_member_id.",
+            items: object(%{"id" => %{type: "integer"}, "name" => %{type: "string"}})
+          }
         })
         |> object(),
       "Error" =>
@@ -252,17 +266,44 @@ defmodule ThreatShieldWeb.Api.OpenApi do
   end
 
   defp fields("Asset") do
+    level =
+      optional("integer",
+        minimum: 1,
+        maximum: 5,
+        description: "Protection need: 1 very low, 2 low, 3 medium, 4 high, 5 very high"
+      )
+
+    date = optional("string", format: "date")
+
     %{
       "component_ids" => links("components"),
-      "criticality_loss" => scale(),
-      "criticality_theft" => scale(),
-      "criticality_publication" => scale(),
-      "criticality_overall" =>
-        Map.put(
-          scale(),
-          :description,
-          "At least the average of the other three values. A lower value is replaced."
-        )
+      "confidentiality" => level,
+      "integrity" => level,
+      "availability" => level,
+      "protection_need" => %{
+        type: ["integer", "null"],
+        readOnly: true,
+        description: "The highest of confidentiality, integrity, and availability"
+      },
+      "classification" => Map.put(optional("string"), :enum, [nil | Asset.classifications()]),
+      "owner_member_id" =>
+        optional("integer",
+          description:
+            "The owner, a member of the organisation: an id from the members of " <>
+              "GET /organisation. Cannot be set together with owner_text."
+        ),
+      "owner_text" =>
+        optional("string",
+          maxLength: 100,
+          description: "The owner as a text, for example a role, if it is not a member."
+        ),
+      "owner_name" => %{
+        type: ["string", "null"],
+        readOnly: true,
+        description: "The name of the member, or owner_text. Null if there is no owner."
+      },
+      "last_review" => date,
+      "next_review" => date
     }
   end
 

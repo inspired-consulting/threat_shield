@@ -5,6 +5,8 @@ defmodule ThreatShieldWeb.AssetLive.AssetForm do
 
   alias ThreatShield.Scope
   alias ThreatShield.Assets
+  alias ThreatShield.Assets.Asset
+  alias ThreatShield.Owner
 
   import ThreatShieldWeb.TsComponents
 
@@ -40,25 +42,40 @@ defmodule ThreatShieldWeb.AssetLive.AssetForm do
           options={@component_options}
         />
         <hr />
-        <div class="lg:grid grid-flow-col justify-stretch space-x-4">
-          <.criticality_picker
-            field={@form[:criticality_loss]}
-            label={dgettext("assets", "Criticality of loss")}
-          />
-          <.criticality_picker
-            field={@form[:criticality_theft]}
-            label={dgettext("assets", "Criticality of theft")}
-          />
-          <.criticality_picker
-            field={@form[:criticality_publication]}
-            label={dgettext("assets", "Criticality of publication")}
+        <div class="lg:grid grid-cols-3 gap-4">
+          <.input
+            :for={{field, label} <- protection_labels()}
+            field={@form[field]}
+            type="select"
+            label={label}
+            prompt={dgettext("assets", "not rated")}
+            options={level_options()}
           />
         </div>
-        <div class="py-5">
-          <.criticality_picker
-            field={@form[:criticality_overall]}
-            label={dgettext("assets", "Criticality overall")}
+        <.input
+          field={@form[:classification]}
+          type="select"
+          label={dgettext("assets", "Classification")}
+          prompt={dgettext("assets", "not classified")}
+          options={classification_options()}
+        />
+        <div class="lg:grid grid-cols-2 gap-4">
+          <.input
+            field={@form[:owner_member_id]}
+            type="select"
+            label={dgettext("assets", "Owner (member)")}
+            prompt={dgettext("assets", "no member")}
+            options={@owner_options}
           />
+          <.input
+            field={@form[:owner_text]}
+            type="text"
+            label={dgettext("assets", "Owner (role or name)")}
+          />
+        </div>
+        <div class="lg:grid grid-cols-2 gap-4">
+          <.input field={@form[:last_review]} type="date" label={dgettext("assets", "Last review")} />
+          <.input field={@form[:next_review]} type="date" label={dgettext("assets", "Next review")} />
         </div>
         <:actions>
           <.button_primary phx-disable-with="Saving...">Save Asset</.button_primary>
@@ -74,6 +91,7 @@ defmodule ThreatShieldWeb.AssetLive.AssetForm do
 
     socket
     |> assign(assigns)
+    |> assign(owner_options: Owner.options(user, organisation.id))
     |> assign_form_with_key(user, organisation.id, asset, &Assets.change_asset/2)
     |> ok()
   end
@@ -114,6 +132,20 @@ defmodule ThreatShieldWeb.AssetLive.AssetForm do
 
     noreply(socket)
   end
+
+  def protection_labels() do
+    [
+      confidentiality: dgettext("assets", "Confidentiality"),
+      integrity: dgettext("assets", "Integrity"),
+      availability: dgettext("assets", "Availability")
+    ]
+  end
+
+  defp level_options(),
+    do: for({level, name} <- Asset.levels(), do: {"#{level} – #{name}", level})
+
+  defp classification_options(),
+    do: for(c <- Asset.classifications(), do: {Asset.classification_label(c), c})
 
   defp notify_asset_list(msg),
     do: send_update(self(), ThreatShieldWeb.AssetLive.AssetsList, msg)

@@ -4,6 +4,8 @@ defmodule ThreatShield.Exporters.ExcelExporter do
   alias Elixlsx.Sheet
 
   alias ThreatShield.Threats.Threat
+  alias ThreatShield.Assets.Asset
+  alias ThreatShield.Owner
   alias ThreatShield.Components.Component
   alias ThreatShield.Risks.Risk
   alias ThreatShield.Mitigations.Mitigation
@@ -65,10 +67,18 @@ defmodule ThreatShield.Exporters.ExcelExporter do
       [title: "Key", width: 15, content: & &1.key],
       [title: "Name", width: 50, content: & &1.name],
       [title: "Components", width: 40, content: &component_names/1],
-      [title: "Criticality Loss", width: 25, content: & &1.criticality_loss],
-      [title: "Criticality Theft", width: 25, content: & &1.criticality_theft],
-      [title: "Criticality Publication", width: 25, content: & &1.criticality_publication],
-      [title: "Criticality Overall", width: 25, content: & &1.criticality_overall],
+      [
+        title: "Classification",
+        width: 20,
+        content: &Asset.classification_label(&1.classification)
+      ],
+      [title: "Confidentiality", width: 18, content: & &1.confidentiality],
+      [title: "Integrity", width: 18, content: & &1.integrity],
+      [title: "Availability", width: 18, content: & &1.availability],
+      [title: "Protection need", width: 18, content: &Asset.protection_need/1],
+      [title: "Owner", width: 30, content: &Owner.label/1],
+      [title: "Last review", width: 15, content: &date(&1.last_review)],
+      [title: "Next review", width: 15, content: &date(&1.next_review)],
       [title: "Description", width: 200, content: & &1.description]
     ]
 
@@ -149,6 +159,9 @@ defmodule ThreatShield.Exporters.ExcelExporter do
   def risk_name(_), do: nil
 
   # utilities
+
+  defp date(%Date{} = date), do: Date.to_iso8601(date)
+  defp date(nil), do: nil
 
   defp header(column) when is_list(column) do
     title = column[:title] || "No title"
