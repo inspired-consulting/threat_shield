@@ -60,7 +60,7 @@ client, also if the user is a member there.
   | asset       | `component_id` (linked to it), `classification`, `owner_member_id`     |
   | threat      | `component_id`, `asset_id` (linked to it)                              |
   | risk        | `threat_id`, `status`, `treatment`, `owner_member_id`                  |
-  | mitigation  | `risk_id`, `status`                                                    |
+  | mitigation  | `risk_id` (linked to it), `status`, `owner_member_id`                  |
 
 ## Writing
 
@@ -70,12 +70,12 @@ client, also if the user is a member there.
 - The `attributes` of a component are replaced as a whole. Only the defined names are allowed,
   and only for software.
 - A new `parent_id` moves a component with its parts, `null` makes it a system.
-- `component_ids` and `asset_ids` of threats and assets replace all links. `[]` removes them.
-- A risk needs a `threat_id` and a mitigation a `risk_id` when it is created. They cannot be
-  changed later.
+- `component_ids`, `asset_ids`, and `risk_ids` of threats, assets, and mitigations replace all
+  links. `[]` removes them.
+- A risk needs a `threat_id` when it is created. It cannot be changed later.
 - Read-only and unknown fields are ignored, so a client can send back an entity that it has read.
-- The owner of an asset or a risk is `owner_member_id` or `owner_text`, not both. The ids of the members
-  are in `GET /organisation`. To change from one to the other, send `null` for the old field.
+- The owner of an asset, a risk, or a mitigation is `owner_member_id` or `owner_text`, not both.
+  The ids of the members are in `GET /organisation`. To change from one to the other, send `null` for the old field.
 
 ## Errors
 

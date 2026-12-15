@@ -8,6 +8,7 @@ defmodule ThreatShieldWeb.Labels do
   alias ThreatShield.Assets.Asset
   alias ThreatShield.Threats.Threat
   alias ThreatShield.Risks.Risk
+  alias ThreatShield.Mitigations.Mitigation
 
   @doc """
   The names of the linked components, or "-".
@@ -24,16 +25,23 @@ defmodule ThreatShieldWeb.Labels do
   def asset_label(%Threat{assets: assets}), do: names(assets)
   def asset_label(_), do: "-"
 
+  @doc """
+  The names of the risks that a mitigation reduces, or "-".
+  """
+  def risk_label(%Mitigation{risks: risks}), do: names(risks)
+  def risk_label(_), do: "-"
+
   defp names([_ | _] = entities),
     do: entities |> Enum.map(& &1.name) |> Enum.sort() |> Enum.join(", ")
 
   defp names(_none), do: "-"
 
   @doc """
-  True if a threat or an asset has no links. The lists mark it.
+  True if a threat, an asset, or a mitigation has no links. The lists mark it.
   """
   def not_linked?(%Threat{components: [], assets: []}), do: true
   def not_linked?(%Asset{components: []}), do: true
+  def not_linked?(%Mitigation{risks: []}), do: true
   def not_linked?(_entity), do: false
 
   @doc """

@@ -103,6 +103,11 @@ defmodule ThreatShieldWeb.OrganisationLive.OrganisationDetails do
     |> noreply()
   end
 
+  # The list of mitigations adds the new mitigation itself.
+  @impl true
+  def handle_info({ThreatShieldWeb.MitigationLive.MitigationForm, {:saved, _mitigation}}, socket),
+    do: noreply(socket)
+
   @impl true
   def handle_event("delete", %{"organisation_id" => id}, socket) do
     current_user = socket.assigns.current_user

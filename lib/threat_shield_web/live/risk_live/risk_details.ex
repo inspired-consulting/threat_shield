@@ -6,7 +6,6 @@ defmodule ThreatShieldWeb.RiskLive.RiskDetails do
   alias ThreatShield.Owner
   alias ThreatShield.Review
   alias ThreatShield.Risks.{Risk, RiskScale}
-  alias ThreatShield.Mitigations.Mitigation
   import ThreatShieldWeb.ScopeUrlBinding
 
   import ThreatShieldWeb.Helpers
@@ -100,12 +99,6 @@ defmodule ThreatShieldWeb.RiskLive.RiskDetails do
     socket
   end
 
-  defp apply_action(socket, :new_mitigation, _params) do
-    socket
-    |> assign(:page_title, "New Mitigation")
-    |> assign(:mitigation, %Mitigation{})
-  end
-
   # events and notifications
 
   @impl true
@@ -141,5 +134,4 @@ defmodule ThreatShieldWeb.RiskLive.RiskDetails do
 
   defp page_title(:show), do: "Show Risk"
   defp page_title(:edit_risk), do: "Edit Risk"
-  defp page_title(:new_mitigation), do: "New Mitigation"
 end

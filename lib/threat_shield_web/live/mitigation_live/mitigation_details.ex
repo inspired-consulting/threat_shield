@@ -2,24 +2,20 @@ defmodule ThreatShieldWeb.MitigationLive.MitigationDetails do
   use ThreatShieldWeb, :live_view
 
   alias ThreatShield.Mitigations
+  alias ThreatShield.Mitigations.Mitigation
+  alias ThreatShield.Owner
+  alias ThreatShield.Scope
   alias ThreatShield.Accounts.Organisation
 
-  import ThreatShieldWeb.Helpers, only: [add_breadcrumbs: 2, get_path_prefix: 1]
+  import ThreatShieldWeb.Helpers,
+    only: [add_breadcrumbs: 2, get_path_prefix: 1, link_to: 1, link_to: 2]
 
   @impl true
   def mount(%{"mitigation_id" => mitigation_id} = _params, _session, socket) do
     user = socket.assigns.current_user
-    mitigation = Mitigations.get_mitigation!(user, mitigation_id)
 
     socket
-    |> assign(mitigation: mitigation)
-    |> assign(risk: mitigation.risk)
-    |> assign(threat: mitigation.risk.threat)
-    |> assign(organisation: mitigation.risk.threat.organisation)
-    |> assign(
-      :membership,
-      Organisation.get_membership(mitigation.risk.threat.organisation, user)
-    )
+    |> assign_mitigation(Mitigations.get_mitigation!(user, mitigation_id))
     |> ok()
   end
 
@@ -34,15 +30,10 @@ defmodule ThreatShieldWeb.MitigationLive.MitigationDetails do
   @impl true
   def handle_event("delete", %{"mitigation_id" => id}, socket) do
     current_user = socket.assigns.current_user
-    risk = socket.assigns.risk
-    threat = socket.assigns.threat
 
     {1, [_mitigation | _]} = Mitigations.delete_mitigation_by_id!(current_user, id)
 
-    {:noreply,
-     push_navigate(socket,
-       to: get_path_prefix(socket.assigns) <> "/threats/#{threat.id}/risks/#{risk.id}"
-     )}
+    {:noreply, push_navigate(socket, to: get_path_prefix(socket.assigns))}
   end
 
   @impl true
@@ -54,8 +45,19 @@ defmodule ThreatShieldWeb.MitigationLive.MitigationDetails do
 
     {:noreply,
      socket
-     |> assign(mitigation: mitigation)
+     |> assign_mitigation(mitigation)
      |> assign(page_title: "Show Mitigation")}
+  end
+
+  defp assign_mitigation(socket, %Mitigation{organisation: organisation} = mitigation) do
+    user = socket.assigns.current_user
+
+    socket
+    |> assign(mitigation: mitigation)
+    |> assign(organisation: organisation)
+    |> assign(membership: Organisation.get_membership(organisation, user))
+    |> assign(scope: Scope.for(user, organisation))
+    |> assign(origin: link_to(mitigation))
   end
 
   defp page_title(:show), do: "Show Mitigation"

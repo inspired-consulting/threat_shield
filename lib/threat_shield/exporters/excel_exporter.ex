@@ -117,7 +117,12 @@ defmodule ThreatShield.Exporters.ExcelExporter do
     columns = [
       [title: "Key", width: 15, content: & &1.key],
       [title: "Name", width: 50, content: & &1.name],
-      [title: "Risk", width: 50, content: &risk_name/1],
+      [title: "Risks", width: 50, content: &risk_names/1],
+      [title: "Status", width: 15, content: &to_string(&1.status)],
+      [title: "Due date", width: 15, content: &date(&1.due_date)],
+      [title: "Owner", width: 30, content: &Owner.label/1],
+      [title: "Implementation date", width: 20, content: &date(&1.implementation_date)],
+      [title: "Verification date", width: 20, content: &date(&1.verification_date)],
       [title: "Description", width: 200, content: & &1.description]
     ]
 
@@ -165,11 +170,8 @@ defmodule ThreatShield.Exporters.ExcelExporter do
 
   def threat_name(_), do: nil
 
-  def risk_name(%Mitigation{} = mitigaton), do: risk_name(mitigaton.risk)
-
-  def risk_name(%Risk{} = risk), do: risk.name
-
-  def risk_name(_), do: nil
+  def risk_names(%Mitigation{risks: risks}) when is_list(risks), do: names(risks)
+  def risk_names(_mitigation), do: nil
 
   # utilities
 

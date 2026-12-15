@@ -151,10 +151,12 @@ defmodule ThreatShieldWeb.AiSuggestionsLiveTest do
 
     assert suggest_and_apply(view, "mitigations") =~ "Suggestion 1"
 
-    assert %Mitigation{description: "Description 1", is_implemented: false} =
+    assert %Mitigation{description: "Description 1", status: :open} =
              mitigation = Repo.get_by!(Mitigation, name: "Suggestion 1")
 
-    assert mitigation.risk_id == risk.id
+    assert [linked] = Repo.preload(mitigation, :risks).risks
+    assert linked.id == risk.id
+    assert mitigation.key == "M-01"
   end
 
   describe "a failed request" do

@@ -47,7 +47,7 @@ defmodule ThreatShield.Risks.Risk do
     belongs_to :organisation, Organisation
     belongs_to :threat, Threat
 
-    has_many :mitigations, Mitigation
+    many_to_many :mitigations, Mitigation, join_through: "mitigation_risks"
 
     timestamps()
   end

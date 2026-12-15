@@ -89,30 +89,10 @@
     />
   </.modal>
 
-  <.modal
-    :if={@live_action == :new_mitigation}
-    id="mitigation-modal"
-    show
-    on_cancel={JS.patch(get_path_prefix(assigns) <> "/threats/#{@threat.id}/risks/#{@risk.id}")}
-  >
-    <.live_component
-      module={ThreatShieldWeb.MitigationLive.MitigationForm}
-      id={@mitigation.id || :new}
-      title={@page_title}
-      action={@live_action}
-      mitigation={@mitigation}
-      risk={@risk}
-      current_user={@current_user}
-      patch={get_path_prefix(assigns) <> "/threats/#{@threat.id}/risks/#{@risk.id}"}
-    />
-  </.modal>
-
   <.live_component
     module={ThreatShieldWeb.MitigationLive.MitigationsList}
     id={"mitigations_for_risk_#{@risk.id}"}
     scope={@scope}
-    mitigations={@risk.mitigations}
-    threat={@threat}
     risk={@risk}
     origin={@origin}
   />

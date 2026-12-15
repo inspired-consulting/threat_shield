@@ -62,12 +62,15 @@ defmodule ThreatShieldWeb.Api.EntityJSON do
   end
 
   def data(%Mitigation{} = mitigation) do
-    fields(
-      mitigation,
+    mitigation
+    |> fields(
       @base ++
-        ~w(risk_id status issue_link is_implemented implementation_date implementation_notes
-           verification_date verification_method verification_result)a
+        ~w(status due_date issue_link implementation_date implementation_notes
+           verification_date verification_method verification_result owner_member_id
+           owner_text)a
     )
+    |> Map.put(:risk_ids, Links.ids(mitigation.risks))
+    |> Map.put(:owner_name, Owner.label(mitigation))
   end
 
   @doc """

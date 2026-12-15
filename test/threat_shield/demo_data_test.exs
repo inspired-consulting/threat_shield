@@ -34,6 +34,7 @@ defmodule ThreatShield.DemoDataTest do
     statuses = Repo.all(from r in Risk, select: r.status, distinct: true)
     assert Enum.sort(statuses) == Enum.sort(Ecto.Enum.values(Risk, :status))
     assert Repo.aggregate(Mitigation, :count) == 4
+    assert Repo.aggregate(from(l in "mitigation_risks", select: l.risk_id), :count) == 5
     assert Repo.aggregate(from(r in Risk, where: not is_nil(r.owner_member_id)), :count) == 2
     assert Repo.aggregate(from(r in Risk, where: not is_nil(r.likelihood)), :count) == 4
 

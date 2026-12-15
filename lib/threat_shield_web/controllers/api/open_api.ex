@@ -147,7 +147,14 @@ defmodule ThreatShieldWeb.Api.OpenApi do
     ]
   end
 
-  defp filters("Mitigation"), do: [id_filter("risk_id"), query("status", status(Mitigation))]
+  defp filters("Mitigation") do
+    [
+      linked_filter("risk_id"),
+      query("status", status(Mitigation)),
+      id_filter("owner_member_id")
+    ]
+  end
+
   defp filters(_name), do: []
 
   defp operation(tag, id, summary, status, schema) do
@@ -225,7 +232,6 @@ defmodule ThreatShieldWeb.Api.OpenApi do
 
   # Required to create an entity, and cannot be changed later
   defp parents("Risk"), do: %{"threat_id" => %{type: "integer"}}
-  defp parents("Mitigation"), do: %{"risk_id" => %{type: "integer"}}
   defp parents(_name), do: %{}
 
   defp writable(name) do
@@ -362,13 +368,13 @@ defmodule ThreatShieldWeb.Api.OpenApi do
     date = optional("string", format: "date")
 
     %{
+      "risk_ids" => links("risks"),
       "status" => status(Mitigation),
+      "due_date" => date,
+      "owner_member_id" => owner_member(),
+      "owner_text" => owner_text(),
+      "owner_name" => owner_name(),
       "issue_link" => text,
-      "is_implemented" => %{
-        type: "boolean",
-        readOnly: true,
-        description: "Calculated from the status"
-      },
       "implementation_date" => date,
       "implementation_notes" => text,
       "verification_date" => date,

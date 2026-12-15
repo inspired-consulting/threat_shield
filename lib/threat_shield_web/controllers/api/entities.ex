@@ -43,7 +43,7 @@ defmodule ThreatShieldWeb.Api.Entities do
     ]
 
   defp special_filters(:mitigation),
-    do: [risk_id: :id, status: Ecto.Enum.values(Mitigation, :status)]
+    do: [risk_id: :id, status: Mitigation.statuses(), owner_member_id: :id]
 
   @doc """
   The right that is needed to create or update an entity.
@@ -112,10 +112,8 @@ defmodule ThreatShieldWeb.Api.Entities do
          do: Risks.create_risk(scope.user, threat.id, params)
   end
 
-  defp do_create(:mitigation, scope, params) do
-    with {:ok, risk} <- fetch_parent(scope, params, "risk_id", &Risks.fetch_risk/2),
-         do: Mitigations.create_mitigation(scope.user, risk, params)
-  end
+  defp do_create(:mitigation, scope, params),
+    do: Mitigations.create_mitigation(scope.user, scope.organisation, params)
 
   def update(%Scope{} = scope, kind, id, params) do
     with :ok <- check_right(scope, right(:update, kind)),
@@ -140,6 +138,6 @@ defmodule ThreatShieldWeb.Api.Entities do
          do: :ok
   end
 
-  # The parent of risks and mitigations cannot be changed.
+  # The threat of a risk cannot be changed. The contexts check the links and the owner.
   defp check_references(_kind, _scope, _params), do: :ok
 end

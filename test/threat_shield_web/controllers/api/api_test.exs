@@ -77,7 +77,6 @@ defmodule ThreatShieldWeb.ApiTest do
   end
 
   defp parent("risks", ids), do: %{threat_id: ids["threats"]}
-  defp parent("mitigations", ids), do: %{risk_id: ids["risks"]}
   defp parent(_kind, _ids), do: %{}
 
   defp error(conn, status), do: json_response(conn, status)["error"]
@@ -263,7 +262,8 @@ defmodule ThreatShieldWeb.ApiTest do
       for {kind, field, target} <- [
             {"assets", "component_ids", "components"},
             {"threats", "component_ids", "components"},
-            {"threats", "asset_ids", "assets"}
+            {"threats", "asset_ids", "assets"},
+            {"mitigations", "risk_ids", "risks"}
           ],
           id <- [foreign_ids[target], "x", 99_999_999_999_999_999_999, %{}],
           value <- [[ids[target], id], id] do
@@ -275,10 +275,7 @@ defmodule ThreatShieldWeb.ApiTest do
         assert error(conn, 422)["fields"] == expected
       end
 
-      for {kind, field, target} <- [
-            {"risks", "threat_id", "threats"},
-            {"mitigations", "risk_id", "risks"}
-          ],
+      for {kind, field, target} <- [{"risks", "threat_id", "threats"}],
           id <- [foreign_ids[target], "x", 99_999_999_999_999_999_999, %{}] do
         body = %{"name" => "New", "description" => "Text", field => id}
         expected = %{field => ["does not exist in this organisation"]}
@@ -451,6 +448,44 @@ defmodule ThreatShieldWeb.ApiTest do
 
       assert json_response(request(secret, :post, "/risks", body), 201)["data"]["level"] ==
                "medium"
+    end
+
+    test "a mitigation with several risks, a due date, and an owner",
+         %{secret: secret, ids: ids, user: user, organisation: organisation} do
+      member = Repo.get_by!(Membership, user_id: user.id, organisation_id: organisation.id)
+      second = risk_fixture(user, ids["threats"])
+
+      body = %{
+        name: "Backup",
+        description: "Daily",
+        risk_ids: [second.id, ids["risks"]],
+        due_date: "2027-02-28",
+        owner_member_id: member.id
+      }
+
+      data = json_response(request(secret, :post, "/mitigations", body), 201)["data"]
+
+      assert %{"due_date" => "2027-02-28", "owner_name" => owner_name, "risk_ids" => risk_ids} =
+               data
+
+      assert owner_name == user.email
+      assert risk_ids == Enum.sort([second.id, ids["risks"]])
+      refute Map.has_key?(data, "is_implemented")
+
+      total = fn query ->
+        json_response(request(secret, :get, "/mitigations?" <> query), 200)["total"]
+      end
+
+      assert total.("risk_id=#{second.id}") == 1
+      assert total.("risk_id=#{ids["risks"]}") == 2
+      assert total.("owner_member_id=#{member.id}") == 1
+
+      conn = request(secret, :patch, "/mitigations/#{data["id"]}", %{risk_ids: []})
+      assert json_response(conn, 200)["data"]["risk_ids"] == []
+      assert total.("risk_id=#{second.id}") == 0
+
+      conn = request(secret, :post, "/mitigations", %{name: "Policy", description: "D"})
+      assert json_response(conn, 201)["data"]["risk_ids"] == []
     end
 
     test "attributes of a component", %{secret: secret, ids: ids} do
