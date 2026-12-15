@@ -60,8 +60,9 @@ Organisation ──< Component ──< Asset
               └──< Risk ──< Mitigation
 ```
 
-A **system** is a component without a parent. The pages say "System", the code says `Component`;
-see `docs/specs/data-model.md`.
+Components form a tree (`parent_id`). A **system** is a component without a parent. The pages say
+"System" and "Part", the code says `Component`; see `docs/specs/data-model.md`. Only
+`ThreatShield.Components` sets the parent, because it checks the organisation and loops.
 
 - **Contexts** live at `lib/threat_shield/<context>.ex` (e.g. `threats.ex`, `assets.ex`,
   `risks.ex`, `mitigations.ex`, `components.ex`, `organisations.ex`, `members.ex`,

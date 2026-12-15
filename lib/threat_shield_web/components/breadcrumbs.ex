@@ -26,15 +26,16 @@ defmodule ThreatShieldWeb.Breadcrumbs do
   attr :context, :map, required: true
 
   def breadcrumbs(assigns) do
-    assigns = assign(assigns, :size, length(assigns.breadcrumbs))
+    items = with_component_path(assigns.breadcrumbs, assigns.context)
+    assigns = assign(assigns, items: items, size: length(items))
 
     ~H"""
     <nav class="ts-container flex text-gray-500 text-sm font-medium" aria-label="breadcrumb">
       <ol class="inline-flex items-center space-x-1 md:space-x-3">
         <.breadcrumb_item
-          :for={{breadcrumb, index} <- Enum.with_index(@breadcrumbs)}
+          :for={{breadcrumb, index} <- Enum.with_index(@items)}
           type={index_to_item_type(index, @size)}
-          navigate={generate_path(breadcrumb, assigns.breadcrumbs, @context)}
+          navigate={item_path(breadcrumb, @breadcrumbs, @context)}
           text={get_label(breadcrumb, @context)}
         />
       </ol>
@@ -86,6 +87,21 @@ defmodule ThreatShieldWeb.Breadcrumbs do
     """
   end
 
+  # The components above the component of the page, if the page assigns them as
+  # `:component_path`
+  defp with_component_path(breadcrumbs, context) do
+    Enum.flat_map(breadcrumbs, fn
+      :components -> Enum.map(context[:component_path] || [], &{:component, &1}) ++ [:components]
+      breadcrumb -> [breadcrumb]
+    end)
+  end
+
+  defp item_path({:component, component}, _breadcrumbs, _context),
+    do: "/organisations/#{component.organisation_id}/components/#{component.id}"
+
+  defp item_path(breadcrumb, breadcrumbs, context),
+    do: generate_path(breadcrumb, breadcrumbs, context)
+
   # utils
 
   def generate_path(breadcrumb, all_breadcrumbs, context) do
@@ -103,6 +119,9 @@ defmodule ThreatShieldWeb.Breadcrumbs do
 
   defp get_label(chunk, context) do
     case chunk do
+      {:component, component} ->
+        component.name
+
       :home ->
         "Home"
 

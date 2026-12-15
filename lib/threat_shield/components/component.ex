@@ -49,12 +49,26 @@ defmodule ThreatShield.Components.Component do
     }
   ]
 
+  @stereotypes [
+    software: [:subsystem, :service, :module, :library],
+    hardware: [:server, :client_device, :network_device, :storage],
+    appliance: []
+  ]
+
+  @kinds Keyword.keys(@stereotypes)
+
   schema "components" do
     field :attributes, :map, default: %{}
+    field :kind, Ecto.Enum, values: @kinds, default: :software
+    field :stereotype, Ecto.Enum, values: @stereotypes |> Keyword.values() |> List.flatten()
     field :key, :string
     field :name, :string
     field :description, :string
     belongs_to :organisation, ThreatShield.Accounts.Organisation
+    # Set only by `ThreatShield.Components`, which checks the organisation and loops.
+    belongs_to :parent, __MODULE__
+
+    has_many :children, __MODULE__, foreign_key: :parent_id
 
     has_many :threats, ThreatShield.Threats.Threat
     has_many :assets, ThreatShield.Assets.Asset
@@ -65,36 +79,132 @@ defmodule ThreatShield.Components.Component do
   @doc false
   def changeset(component, attrs) do
     component
-    |> cast(attrs, [:key, :name, :description, :attributes])
+    |> cast(attrs, [:key, :name, :description, :attributes, :kind, :stereotype])
     |> Keys.validate()
-    |> validate_required([:name, :description])
+    |> validate_required([:name, :description, :kind])
+    |> validate_stereotype()
+    |> validate_software_attributes()
     |> validate_length(:name, max: 60)
     |> validate_length(:description, max: 4000)
     |> DynamicAttribute.validate_values(:attributes)
     |> DynamicAttribute.validate_names(:attributes, @attributes)
-    |> unique_constraint([:organisation_id, :name],
+    |> unique_constraint([:organisation_id, :parent_id, :name],
       error_key: :name,
-      message: "is already used by another system of this organisation"
+      message: "is already used at this place of the tree"
     )
   end
+
+  defp validate_stereotype(changeset) do
+    kind = get_field(changeset, :kind)
+    allowed = Keyword.get(@stereotypes, kind, [])
+
+    # Also a stereotype that fitted the old kind
+    if get_field(changeset, :stereotype) in [nil | allowed],
+      do: changeset,
+      else: add_error(changeset, :stereotype, "does not fit the kind #{kind}")
+  end
+
+  # The attributes describe software. Other kinds have none.
+  defp validate_software_attributes(changeset) do
+    if get_field(changeset, :kind) == :software do
+      changeset
+    else
+      given = get_change(changeset, :attributes) || %{}
+
+      if Enum.all?(given, fn {_name, value} -> value in [nil, ""] end),
+        do: put_change(changeset, :attributes, %{}),
+        else: add_error(changeset, :attributes, "are only for software")
+    end
+  end
+
+  def kinds(), do: @kinds
+
+  def stereotypes(kind), do: Keyword.get(@stereotypes, kind, [])
+
+  @doc """
+  The components above the given one, the system first. `components` are all components of
+  the organisation.
+  """
+  def path(%__MODULE__{parent_id: parent_id}, components) do
+    by_id = Map.new(components, &{&1.id, &1})
+    # The limit protects against a loop in the data.
+    path(parent_id, by_id, [], map_size(by_id))
+  end
+
+  defp path(nil, _by_id, path, _limit), do: path
+  defp path(_id, _by_id, path, 0), do: path
+
+  defp path(id, by_id, path, limit) do
+    case by_id[id] do
+      nil -> path
+      parent -> path(parent.parent_id, by_id, [parent | path], limit - 1)
+    end
+  end
+
+  @doc """
+  The name of the component with the names of the components above it, such as
+  `Web shop / Payment service`.
+  """
+  def path_name(%__MODULE__{} = component, components),
+    do: Enum.map_join(path(component, components) ++ [component], " / ", & &1.name)
+
+  @doc """
+  The parts of a component, or the systems if `parent_id` is `nil`, and all parts below them,
+  in the order of the tree. Each one comes with its depth, starting at 0.
+  """
+  def tree(components, parent_id) do
+    children = Enum.group_by(components, & &1.parent_id)
+    tree(children, parent_id, 0, MapSet.new())
+  end
+
+  defp tree(children, parent_id, depth, seen) do
+    children
+    |> Map.get(parent_id, [])
+    |> Enum.sort_by(&String.downcase(&1.name))
+    |> Enum.reject(&MapSet.member?(seen, &1.id))
+    |> Enum.flat_map(fn child ->
+      [{child, depth} | tree(children, child.id, depth + 1, MapSet.put(seen, child.id))]
+    end)
+  end
+
+  @doc """
+  A short text with the kind and the stereotype, such as "software, service".
+  """
+  def kind_label(%__MODULE__{kind: kind, stereotype: nil}), do: label(kind)
+  def kind_label(%__MODULE__{kind: kind, stereotype: s}), do: "#{label(kind)}, #{label(s)}"
+
+  def label(value) when is_atom(value), do: value |> to_string() |> String.replace("_", " ")
 
   def attributes() do
     @attributes
   end
 
-  def describe(%__MODULE__{name: name, description: description, attributes: attributes}) do
+  @doc """
+  Describes the component for the AI. `components` are all components of the organisation,
+  for the path.
+  """
+  def describe(%__MODULE__{} = component, components \\ []) do
+    %__MODULE__{name: name, description: description, attributes: attributes} = component
+
+    place =
+      case path(component, components) do
+        [] -> "It is a system."
+        path -> ~s(It is part of "#{Enum.map_join(path, " / ", & &1.name)}".)
+      end
+
     name_string = """
-    The name of the system is "#{name}". It can be described as follows: "#{description}".
+    The name of the component is "#{name}". It is a #{kind_label(component)} component. \
+    #{place} It can be described as follows: "#{description}".
     """
 
     attribute_values =
-      "The system has the following properties:\n" <>
+      "The component has the following properties:\n" <>
         (attributes
          |> Enum.filter(fn {_, val} -> val != "" end)
          |> Enum.map_join("\n", fn {key, val} -> ~s{"#{key}: ", "#{val}"} end))
 
     attribute_description =
-      "The system properties have the following user-facing descriptions:\n" <>
+      "The component properties have the following user-facing descriptions:\n" <>
         (@attributes
          |> Enum.map_join("\n", fn d -> ~s{"#{d.name}: ", "#{d.description}"} end))
 

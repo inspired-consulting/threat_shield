@@ -150,6 +150,9 @@ defmodule ThreatShieldWeb.Mcp.Tools do
     %{type: "integer", description: "Filter, only for: #{join(kinds)}"}
   end
 
+  defp filter_schema([{_filter, :boolean, kind} | _]),
+    do: %{type: "boolean", description: "Filter, only for: #{kind}. true: only systems"}
+
   defp filter_schema([{_filter, :key, _kind} | _]),
     do: %{type: "string", description: "Filter: the readable key, for example R-01"}
 

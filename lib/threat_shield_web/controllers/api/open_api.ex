@@ -117,6 +117,16 @@ defmodule ThreatShieldWeb.Api.OpenApi do
     }
   end
 
+  defp filters("Component") do
+    [
+      id_filter("parent_id"),
+      query("system", %{
+        type: "boolean",
+        description: "true: only systems, false: only components that are part of another one"
+      })
+    ]
+  end
+
   defp filters("Asset"), do: [id_filter("component_id")]
   defp filters("Threat"), do: [id_filter("component_id"), id_filter("asset_id")]
   defp filters("Risk"), do: [id_filter("threat_id"), query("status", status(Risk))]
@@ -212,7 +222,34 @@ defmodule ThreatShieldWeb.Api.OpenApi do
     )
   end
 
-  defp fields("Component"), do: %{"attributes" => attributes(names(Component.attributes()))}
+  defp fields("Component") do
+    stereotypes =
+      Enum.map_join(Component.kinds(), "; ", fn kind ->
+        "#{kind}: " <> Enum.map_join(Component.stereotypes(kind), ", ", &to_string/1)
+      end)
+
+    %{
+      "parent_id" =>
+        optional("integer",
+          description:
+            "The component that this one is part of. Without a parent, the component is a " <>
+              "system. A change moves the component with its parts; it must not be placed " <>
+              "below itself."
+        ),
+      "kind" => %{type: "string", enum: Component.kinds(), default: "software"},
+      "stereotype" =>
+        Map.merge(optional("string"), %{
+          enum: [nil | Component.kinds() |> Enum.flat_map(&Component.stereotypes/1)],
+          description: "Must fit the kind. #{stereotypes}"
+        }),
+      "attributes" =>
+        Map.put(
+          attributes(names(Component.attributes())),
+          :description,
+          "Names and values, only for software. An update replaces all attributes."
+        )
+    }
+  end
 
   defp fields("Asset") do
     %{

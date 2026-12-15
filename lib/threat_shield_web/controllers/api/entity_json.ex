@@ -17,7 +17,8 @@ defmodule ThreatShieldWeb.Api.EntityJSON do
   def data(%Organisation{} = organisation),
     do: fields(organisation, ~w(id name location attributes)a)
 
-  def data(%Component{} = component), do: fields(component, @base ++ [:attributes])
+  def data(%Component{} = component),
+    do: fields(component, @base ++ ~w(parent_id kind stereotype attributes)a)
 
   def data(%Asset{} = asset) do
     fields(

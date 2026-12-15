@@ -28,22 +28,70 @@ defmodule ThreatShield.DemoData do
     attributes: %{"Industry" => "retail", "Size" => "medium"}
   }
 
-  @components %{
-    shop: %{
-      name: "Web shop",
-      description: "Customers browse products, place orders, and pay online.",
-      attributes: %{
-        "Application type" => "online shop",
-        "Audience" => "customers",
-        "Database" => "PostgreSQL"
-      }
-    },
-    warehouse: %{
-      name: "Warehouse management",
-      description: "Employees manage the stock and the shipping of orders.",
-      attributes: %{"Application type" => "information system", "Audience" => "employees"}
-    }
-  }
+  # In the order of creation: a parent comes before its parts.
+  @components [
+    shop:
+      {nil,
+       %{
+         name: "Web shop",
+         description: "Customers browse products, place orders, and pay online.",
+         kind: :software,
+         stereotype: :subsystem,
+         attributes: %{
+           "Application type" => "online shop",
+           "Audience" => "customers",
+           "Database" => "PostgreSQL"
+         }
+       }},
+    storefront:
+      {:shop,
+       %{
+         name: "Storefront",
+         description: "The pages that customers see, with search, cart, and checkout.",
+         kind: :software,
+         stereotype: :service
+       }},
+    payment:
+      {:shop,
+       %{
+         name: "Payment service",
+         description: "Sends payments to the payment provider and stores the result.",
+         kind: :software,
+         stereotype: :service
+       }},
+    shop_server:
+      {:shop,
+       %{
+         name: "Shop server",
+         description: "A rented server that runs the web shop and its database.",
+         kind: :hardware,
+         stereotype: :server
+       }},
+    warehouse:
+      {nil,
+       %{
+         name: "Warehouse management",
+         description: "Employees manage the stock and the shipping of orders.",
+         kind: :software,
+         stereotype: :subsystem,
+         attributes: %{"Application type" => "information system", "Audience" => "employees"}
+       }},
+    scanners:
+      {:warehouse,
+       %{
+         name: "Barcode scanners",
+         description: "Hand-held devices that book goods in and out.",
+         kind: :hardware,
+         stereotype: :client_device
+       }},
+    firewall:
+      {nil,
+       %{
+         name: "Firewall",
+         description: "Connects the office and the warehouse to the internet.",
+         kind: :appliance
+       }}
+  ]
 
   @assets %{
     customers:
@@ -114,7 +162,7 @@ defmodule ThreatShield.DemoData do
           }
         ]}
      ]},
-    {:shop, nil,
+    {:storefront, nil,
      %{
        name: "Stolen passwords",
        description: "Customers use the same password elsewhere, and attackers try it here."
@@ -257,9 +305,10 @@ defmodule ThreatShield.DemoData do
     end
 
     components =
-      Map.new(@components, fn {name, attrs} ->
+      Enum.reduce(@components, %{}, fn {name, {parent, attrs}}, ids ->
+        attrs = Map.put(attrs, :parent_id, ids[parent])
         {:ok, component} = Components.create_component(owner, organisation, attrs, auto_key: true)
-        {name, component.id}
+        Map.put(ids, name, component.id)
       end)
 
     assets =

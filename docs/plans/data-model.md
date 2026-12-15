@@ -1,7 +1,8 @@
 # Plan: new data model
 
 **Status:** in progress. Done: step 1 ([demo data](../specs/demo-data.md)), step 2
-(components instead of systems), and step 3 (keys). Last updated 2026-12-14.
+(components instead of systems), step 3 (keys), and step 4 (component tree). Last updated
+2026-12-15.
 
 The goal is a model that describes real systems and the risk management of an organisation,
 without entering things twice. It covers the issues #186, #187, #188, #190, #191, and #200, and
@@ -34,8 +35,7 @@ Organisation
 
 - **Key:** built, see [Data model](../specs/data-model.md). Moving a component does not change its
   key. Systems and their parts share one numbering.
-- **Kind and stereotype:** software (sub-system, service, module, library), hardware (server,
-  client device, network device, storage), and appliance (no stereotypes).
+- **Component tree:** built, see [Data model](../specs/data-model.md).
 - **Rating:** likelihood and impact, each from 1 to 5. The risk level is calculated from both.
   An organisation can change the names and descriptions of the levels, and the limits between
   low, medium, and high.
@@ -54,12 +54,6 @@ Each step is one PR that can be tested in the running app. It includes the pages
 prompts, the Excel export, the API with its documentation, the MCP tools, and tests with a
 second organisation and a viewer.
 
-4. **Component tree.** Parent, kind, and stereotype; the tree on the page of a system;
-   breadcrumbs with the path; moving a component.
-   - The parent must belong to the same organisation, and a move must not create a loop, also
-     not with two moves at the same time.
-   - A name is unique below the same parent.
-   - The attributes of today's systems apply only to software.
 5. **Links.** Threats and assets with several components, threats with several assets. Pages
    and paths of threats and assets no longer depend on a system. The page of a component also
    shows the threats of its parts and of the assets in it, and names where they come from.
