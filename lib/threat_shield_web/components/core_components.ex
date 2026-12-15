@@ -678,13 +678,13 @@ defmodule ThreatShieldWeb.CoreComponents do
         </a>
         <%= if assigns[:organisation] do %>
           <.link
-            href={~p"/organisations/#{@organisation.id}"}
+            navigate={~p"/organisations/#{@organisation.id}"}
             class="leading-6 text-white hover:underline"
           >
             {dgettext("common", "Threat model")}
           </.link>
           <.link
-            href={~p"/organisations/#{@organisation.id}/risk-board"}
+            navigate={~p"/organisations/#{@organisation.id}/risk-board"}
             class="leading-6 text-white hover:underline"
           >
             {dgettext("common", "Risk board")}
@@ -692,7 +692,7 @@ defmodule ThreatShieldWeb.CoreComponents do
         <% end %>
         <%= if ThreatShield.Accounts.RBAC.has_permission(assigns[:current_user], :administer_platform) do %>
           <.link
-            href={~p"/platform-administration/organisations"}
+            navigate={~p"/platform-administration/organisations"}
             class="leading-6 text-white hover:underline"
           >
             {dgettext("admin", "Admin")}
@@ -718,7 +718,7 @@ defmodule ThreatShieldWeb.CoreComponents do
                   <%= if org.id != @organisation.id do %>
                     <li class="px-4 py-2 text-gray-900 text-sm font-normal">
                       <.link
-                        href={~p"/organisations/#{org.id}"}
+                        navigate={~p"/organisations/#{org.id}"}
                         class="text-[0.8125rem] leading-6 text-primary-500 hover:underline"
                       >
                         {org.name}
@@ -728,7 +728,7 @@ defmodule ThreatShieldWeb.CoreComponents do
                 <% end %>
                 <li class="px-4 py-2 flex justify-between border-t-2 items-center">
                   <.link
-                    href={~p"/organisations/new"}
+                    navigate={~p"/organisations/new"}
                     class="text-[0.8125rem] leading-6 text-primary-500 hover:underline text-primary-600"
                   >
                     {dgettext("organisations", "Create organisation")}
@@ -756,7 +756,7 @@ defmodule ThreatShieldWeb.CoreComponents do
                 </li>
                 <li class="context-menu-item">
                   <.link
-                    href={~p"/users/settings"}
+                    navigate={~p"/users/settings"}
                     class="text-[0.8125rem] leading-6 text-primary-500 hover:underline"
                   >
                     {dgettext("users", "Account settings")}
@@ -764,7 +764,7 @@ defmodule ThreatShieldWeb.CoreComponents do
                 </li>
                 <li class="context-menu-item">
                   <.link
-                    href={~p"/users/api-tokens"}
+                    navigate={~p"/users/api-tokens"}
                     class="text-[0.8125rem] leading-6 text-primary-500 hover:underline"
                   >
                     {dgettext("users", "API tokens")}
@@ -789,7 +789,7 @@ defmodule ThreatShieldWeb.CoreComponents do
           <% else %>
             <li class="text-white">
               <.link
-                href={~p"/users/register"}
+                navigate={~p"/users/register"}
                 class="text-[0.8125rem] leading-6 font-semibold hover:underline"
               >
                 {dgettext("accounts", "Sign up")}
@@ -797,7 +797,7 @@ defmodule ThreatShieldWeb.CoreComponents do
             </li>
             <li class="text-white">
               <.link
-                href={~p"/users/log_in"}
+                navigate={~p"/users/log_in"}
                 class="text-[0.8125rem] leading-6 font-semibold hover:underline"
               >
                 {dgettext("accounts", "Sign in")}

@@ -15,6 +15,22 @@
     <.live_title>
       {assigns[:page_title] || "ThreatShield"}
     </.live_title>
+    <%!-- The fonts of the pages. Loaded early, so that a full page load shows no fallback font. --%>
+    <link
+      :for={
+        font <- [
+          ~p"/fonts/SpaceGrotesk-Regular.ttf",
+          ~p"/fonts/SpaceGrotesk-Medium.ttf",
+          ~p"/fonts/SpaceGrotesk-SemiBold.ttf",
+          ~p"/fonts/SpaceGrotesk-Bold.ttf"
+        ]
+      }
+      rel="preload"
+      href={font}
+      as="font"
+      type="font/ttf"
+      crossorigin
+    />
     <link phx-track-static rel="stylesheet" href={~p"/assets/app.css"} />
     <script defer phx-track-static type="text/javascript" src={~p"/assets/app.js"}>
     </script>
