@@ -45,7 +45,7 @@ defmodule ThreatShieldWeb.Mcp.Tools do
 
   defp tools() do
     [{"get_organisation", :organisation}, {"list_entities", :list}, {"get_entity", :get}] ++
-      for kind <- Entities.kinds(), action <- [:create, :update] do
+      for kind <- Entities.kinds(), action <- [:create, :update, :delete] do
         {"#{action}_#{kind}", {action, kind}}
       end
   end
@@ -149,6 +149,27 @@ defmodule ThreatShieldWeb.Mcp.Tools do
     }
   end
 
+  defp definition(_name, {:delete, kind}) do
+    %{
+      title: "Delete: #{kind}",
+      description:
+        "Deletes one entity of the kind #{kind}. It cannot be restored. " <>
+          OpenApi.deletes(kind |> to_string() |> String.capitalize()),
+      inputSchema: %{
+        type: "object",
+        properties: %{"id" => %{type: "integer"}},
+        required: ["id"],
+        additionalProperties: false
+      },
+      annotations: %{
+        readOnlyHint: false,
+        destructiveHint: true,
+        idempotentHint: true,
+        openWorldHint: false
+      }
+    }
+  end
+
   defp filter_schema([{_filter, :id, _kind} | _] = uses) do
     kinds = for {_filter, _type, kind} <- uses, do: kind
     %{type: "integer", description: "Filter, only for: #{join(kinds)}"}
@@ -205,6 +226,13 @@ defmodule ThreatShieldWeb.Mcp.Tools do
 
   defp run({:update, kind}, scope, %{"id" => id} = arguments),
     do: scope |> Entities.update(kind, id, Map.delete(arguments, "id")) |> to_data()
+
+  defp run({:delete, kind}, scope, %{"id" => id}) do
+    with {:ok, entity} <- Entities.delete(scope, kind, id) do
+      data = EntityJSON.data(entity)
+      {:ok, %{deleted: Map.take(data, [:id, :key, :name]) |> Map.put(:kind, kind)}}
+    end
+  end
 
   defp to_data({:ok, entity}), do: {:ok, EntityJSON.data(entity)}
   defp to_data(error), do: error

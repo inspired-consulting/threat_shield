@@ -25,7 +25,8 @@ defmodule ThreatShieldWeb.Api.OpenApi do
         title: "ThreatShield API",
         version: "1",
         description:
-          "Read, create, and update the threat model of one organisation. " <>
+          "Read, create, update, and delete the entities of the threat model of one " <>
+            "organisation. " <>
             "A system is a component. " <>
             "A personal API token selects the organisation and gives the rights of its user. " <>
             "Users create tokens on the page [API tokens](/users/api-tokens).\n\n" <>
@@ -114,9 +115,33 @@ defmodule ThreatShieldWeb.Api.OpenApi do
       get: operation(name, "get#{name}", "Read: #{name}", 200, entity(name)),
       patch:
         operation(name, "update#{name}", "Update the given fields: #{name}", 200, entity(name))
-        |> Map.put(:requestBody, body(ref(name <> "Update")))
+        |> Map.put(:requestBody, body(ref(name <> "Update"))),
+      delete: %{
+        tags: [name],
+        operationId: "delete#{name}",
+        summary: "Delete: #{name}",
+        description: deletes(name),
+        responses: %{
+          "204" => %{description: "Deleted"},
+          "default" => %{"$ref": "#/components/responses/Error"}
+        }
+      }
     }
   end
+
+  @doc """
+  What else a delete removes, for the documentation of the API and the MCP tools.
+  """
+  def deletes("Component"),
+    do: "Also deletes its parts. Assets and threats stay; only their links are removed."
+
+  def deletes("Asset"), do: "Threats and components stay; only the links are removed."
+
+  def deletes("Threat"),
+    do: "Also deletes its risks. Mitigations stay; only their links are removed."
+
+  def deletes("Risk"), do: "Mitigations stay; only their links are removed."
+  def deletes("Mitigation"), do: "The risks stay."
 
   defp filters("Component") do
     [

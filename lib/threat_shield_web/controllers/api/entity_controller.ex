@@ -27,4 +27,8 @@ defmodule ThreatShieldWeb.Api.EntityController do
     with {:ok, entity} <- Entities.update(scope, kind, id, conn.body_params),
          do: send_entity(conn, entity)
   end
+
+  def delete(%{assigns: %{scope: scope, kind: kind}} = conn, %{"id" => id}) do
+    with {:ok, _entity} <- Entities.delete(scope, kind, id), do: send_resp(conn, :no_content, "")
+  end
 end

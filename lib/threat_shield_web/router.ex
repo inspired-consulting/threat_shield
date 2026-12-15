@@ -74,6 +74,7 @@ defmodule ThreatShieldWeb.Router do
       post path, EntityController, :create, assigns: %{kind: kind}
       get path <> "/:id", EntityController, :show, assigns: %{kind: kind}
       patch path <> "/:id", EntityController, :update, assigns: %{kind: kind}
+      delete path <> "/:id", EntityController, :delete, assigns: %{kind: kind}
     end
 
     match :*, "/*path", UnknownPathController, :show
