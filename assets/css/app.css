@@ -1,16 +1,136 @@
-@import "tailwindcss/base";
-@import "tailwindcss/components";
-@import "tailwindcss/utilities";
+@import "tailwindcss" source(none);
+
+/* The files that use Tailwind classes */
+@source "../js";
+@source "../../lib/threat_shield_web";
+@source "../../lib/threat_shield_web.ex";
+
+@plugin "@tailwindcss/forms";
+@plugin "../vendor/heroicons.js";
+
+/* Variants for the classes that LiveView sets while an event runs, for example
+   `phx-click-loading:animate-ping`. */
+@custom-variant phx-click-loading (.phx-click-loading&, .phx-click-loading &);
+@custom-variant phx-submit-loading (.phx-submit-loading&, .phx-submit-loading &);
+@custom-variant phx-change-loading (.phx-change-loading&, .phx-change-loading &);
+
+@theme {
+  --font-sans: SpaceGrotesk, sans-serif;
+
+  --color-primary-100: #f8f6fb;
+  --color-primary-200: #e1d6f6;
+  --color-primary-300: #a583e5;
+  --color-primary-400: #8759dd;
+  --color-primary-500: #6930d4;
+  --color-primary-600: #5426aa;
+  --color-primary-700: #3f1d7f;
+  --color-primary-800: #2a1355;
+  --color-primary-900: #150a2a;
+
+  --color-secondary-400: #d1d5db;
+
+  --color-gray-100: #ededed;
+  --color-gray-200: #d7d8df;
+  --color-gray-300: #c2c5d0;
+  --color-gray-400: #aeb1c0;
+  --color-gray-500: #9396a7;
+  --color-gray-600: #7e8291;
+  --color-gray-700: #7e8291;
+  --color-gray-800: #7e8291;
+  --color-gray-900: #1a1b1f;
+
+  --color-neutral-100: #f2f7ff;
+  --color-neutral-200: #b4cbf5;
+  --color-neutral-300: #8fb1ef;
+  --color-neutral-400: #6997ea;
+  --color-neutral-500: #1a1b1f;
+  --color-neutral-600: #3664b7;
+  --color-neutral-700: #294b8a;
+  --color-neutral-800: #1b325c;
+  --color-neutral-900: #001233;
+
+  --color-green-100: #f3fff2;
+  --color-green-200: #def5dd;
+  --color-green-300: #9be29a;
+  --color-green-400: #7ad878;
+  --color-green-500: #59ce56;
+  --color-green-600: #47a545;
+  --color-green-700: #357c34;
+  --color-green-800: #245222;
+  --color-green-900: #013300;
+
+  --color-orange-500: #e89e2e;
+
+  --color-red-100: #fff2f3;
+  --color-red-200: #f3b1b5;
+  --color-red-300: #ee8b91;
+  --color-red-400: #e8646c;
+  --color-red-500: #e23d47;
+  --color-red-600: #b53139;
+  --color-red-700: #88252b;
+  --color-red-800: #5a181c;
+  --color-red-900: #330003;
+}
+
+/* The container of Tailwind 3 with the padding of the old configuration */
+@utility container {
+  padding-inline: 1rem;
+
+  @variant sm {
+    padding-inline: 2rem;
+  }
+
+  @variant lg {
+    padding-inline: 4rem;
+  }
+
+  @variant xl {
+    padding-inline: 5rem;
+  }
+
+  @variant 2xl {
+    padding-inline: 6rem;
+  }
+}
+
+/* Defaults of Tailwind 3 that Tailwind 4 changed */
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-gray-200, currentcolor);
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--color-gray-400);
+  }
+
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+}
 
 /* This file is for your main application CSS */
 
-/* RESETS */
-:root,
-html,
-body {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
+/* Rules for elements belong in the layer base. Rules outside a layer would win over all
+   utility classes, for example over `underline` on a link. */
+@layer base {
+  :root,
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+
+  a {
+    color: var(--color-primary-900);
+    text-decoration: none;
+  }
 }
 
 /* Fonts */
@@ -93,11 +213,6 @@ body {
   @apply text-gray-500 text-sm font-normal;
 }
 
-a {
-  color: theme("colors.primary.900");
-  text-decoration: none;
-}
-
 li.context-menu-item a {
   display: inline-block;
   min-width: 8rem;
@@ -106,11 +221,11 @@ li.context-menu-item a {
 
 li.context-menu-item:hover {
   min-width: 8rem;
-  background-color: theme("colors.gray.100");
+  background-color: var(--color-gray-100);
 }
 
 li.context-menu-item a:hover {
-  color: theme("colors.primary.600");
+  color: var(--color-primary-600);
   font-weight: 800;
 }
 

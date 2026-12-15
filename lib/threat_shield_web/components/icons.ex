@@ -15,7 +15,7 @@ defmodule ThreatShieldWeb.Icons do
   width, height, and background color classes.
 
   Icons are extracted from your `assets/vendor/heroicons` directory and bundled
-  within your compiled app.css by the plugin in your `assets/tailwind.config.js`.
+  within your compiled app.css by the plugin `assets/vendor/heroicons.js`.
 
   ## Examples
 

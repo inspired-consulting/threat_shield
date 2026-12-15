@@ -1,4 +1,4 @@
-<section class="w-full bg-white pb-6 shadow-primary-200 shadow-sm">
+<section class="w-full bg-white pb-6 shadow-primary-200 shadow-xs">
   <div class="ts-container">
     <.header>
       <.h1>{dgettext("api-tokens", "Your API tokens")}</.h1>
@@ -17,7 +17,7 @@
     <div
       :if={@new_secret}
       id="new-api-token"
-      class="my-4 px-8 py-4 bg-primary-100 rounded-lg shadow"
+      class="my-4 px-8 py-4 bg-primary-100 rounded-lg shadow-sm"
     >
       <p class="font-semibold">
         {dgettext("api-tokens", "Copy the new token now. It is not shown again.")}

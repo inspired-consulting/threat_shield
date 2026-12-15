@@ -22,7 +22,7 @@ defmodule ThreatShieldWeb.ComponentLive.ComponentsList do
 
     ~H"""
     <div class="components" id="components">
-      <div class="px-8 py-6 bg-white rounded-lg shadow">
+      <div class="px-8 py-6 bg-white rounded-lg shadow-sm">
         <.stacked_list_header>
           <:name>
             <span class="text-gray-700 inline-block">

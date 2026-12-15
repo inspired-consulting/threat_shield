@@ -18,7 +18,10 @@ assess **risks**, and plan **mitigations**. An OpenAI-backed assistant suggests 
 - **Ecto** + **Postgrex** over **PostgreSQL**.
 - **OpenAI** via a small HTTP client (`lib/threat_shield/open_ai_client.ex`); the model is
   `gpt-3.5-turbo`, see `lib/threat_shield/ai.ex`.
-- Assets: **esbuild** + **tailwind**, run through Mix. JS dependencies (`chart.js`,
+- Assets: **esbuild** + **Tailwind CSS 4**, run through Mix. Tailwind is configured in
+  `assets/css/app.css` (theme, sources, plugins); there is no `tailwind.config.js`. Own CSS
+  rules for elements belong in `@layer base`, because rules outside a layer win over all
+  utility classes. JS dependencies (`chart.js`,
   `@popperjs/core`, and `@scalar/api-reference` for the page `/api/docs`) come from
   `assets/package.json` and need `npm install` in `assets/` (Node.js 20, see
   `.tool-versions`). `choices.js` is listed there but not used.
