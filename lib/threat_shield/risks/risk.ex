@@ -110,9 +110,7 @@ defmodule ThreatShield.Risks.Risk do
 
   def preload_threat(query) do
     query
-    |> preload([threat: t], threat: t)
-    |> join(:left, [threat: t], assoc(t, :component), as: :threat_component)
-    |> preload([threat: t, threat_component: s], threat: {t, component: s})
+    |> preload([threat: t], threat: {t, [:components, :assets]})
   end
 
   def preload_membership(query) do

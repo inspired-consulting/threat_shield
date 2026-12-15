@@ -27,19 +27,19 @@ defmodule ThreatShield.ComponentsTest do
       assert Component.describe(component) =~ "some name"
     end
 
-    test "delete_component_by_id!/2 deletes the assets and threats of the component" do
+    test "delete_component_by_id!/2 keeps the assets and threats and removes the links" do
       user = AccountsFixtures.user_fixture()
       organisation = OrganisationsFixtures.organisation_fixture(user)
 
       {:ok, component} =
         Components.create_component(user, organisation, %{name: "a component", description: "d"})
 
-      asset = AssetsFixtures.asset_fixture(user, organisation, %{component_id: component.id})
+      asset = AssetsFixtures.asset_fixture(user, organisation, %{component_ids: [component.id]})
 
       threat =
         ThreatsFixtures.threat_fixture(user, organisation, %{
-          component_id: component.id,
-          asset_id: asset.id
+          component_ids: [component.id],
+          asset_ids: [asset.id]
         })
 
       risk = RisksFixtures.risk_fixture(user, threat.id)
@@ -48,9 +48,12 @@ defmodule ThreatShield.ComponentsTest do
       assert {1, _} = Components.delete_component_by_id!(user, component.id)
 
       refute Repo.get(Component, component.id)
-      refute Repo.get(Asset, asset.id)
-      refute Repo.get(Threat, threat.id)
-      refute Repo.get(Risk, risk.id)
+      assert %Asset{components: []} = Asset |> Repo.get(asset.id) |> Repo.preload(:components)
+
+      assert %Threat{components: [], assets: [%Asset{}]} =
+               Threat |> Repo.get(threat.id) |> Repo.preload([:components, :assets])
+
+      assert Repo.get(Risk, risk.id)
       assert Repo.get(Threat, other_threat.id)
     end
   end

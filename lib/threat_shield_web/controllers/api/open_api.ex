@@ -127,8 +127,8 @@ defmodule ThreatShieldWeb.Api.OpenApi do
     ]
   end
 
-  defp filters("Asset"), do: [id_filter("component_id")]
-  defp filters("Threat"), do: [id_filter("component_id"), id_filter("asset_id")]
+  defp filters("Asset"), do: [linked_filter("component_id")]
+  defp filters("Threat"), do: [linked_filter("component_id"), linked_filter("asset_id")]
   defp filters("Risk"), do: [id_filter("threat_id"), query("status", status(Risk))]
   defp filters("Mitigation"), do: [id_filter("risk_id"), query("status", status(Mitigation))]
   defp filters(_name), do: []
@@ -253,7 +253,7 @@ defmodule ThreatShieldWeb.Api.OpenApi do
 
   defp fields("Asset") do
     %{
-      "component_id" => optional("integer"),
+      "component_ids" => links("components"),
       "criticality_loss" => scale(),
       "criticality_theft" => scale(),
       "criticality_publication" => scale(),
@@ -267,7 +267,7 @@ defmodule ThreatShieldWeb.Api.OpenApi do
   end
 
   defp fields("Threat"),
-    do: %{"component_id" => optional("integer"), "asset_id" => optional("integer")}
+    do: %{"component_ids" => links("components"), "asset_ids" => links("assets")}
 
   defp fields("Risk") do
     %{
@@ -300,6 +300,15 @@ defmodule ThreatShieldWeb.Api.OpenApi do
     }
   end
 
+  defp links(kind) do
+    %{
+      type: "array",
+      items: %{type: "integer"},
+      uniqueItems: true,
+      description: "The ids of the linked #{kind}. An update replaces all links."
+    }
+  end
+
   defp attributes(names, type \\ "object") do
     %{
       type: type,
@@ -315,6 +324,10 @@ defmodule ThreatShieldWeb.Api.OpenApi do
   defp optional(type, opts \\ []), do: Map.merge(%{type: [type, "null"]}, Map.new(opts))
 
   defp id_filter(name), do: query(name, %{type: "integer"})
+
+  defp linked_filter(name),
+    do: query(name, %{type: "integer", description: "Only entities that are linked to it"})
+
   defp query(name, schema), do: %{name: name, in: "query", required: false, schema: schema}
 
   defp entity(name), do: object(%{"data" => ref(name)})

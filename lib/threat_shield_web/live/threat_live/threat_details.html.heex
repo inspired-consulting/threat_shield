@@ -17,12 +17,12 @@
   </:links>
   <:attribute>
     <div>
-      <.label>{dgettext("threats", "System")}</.label>
-      <p>{component_label(@threat)}</p>
+      <.label>{dgettext("threats", "Components")}</.label>
+      <.entity_links entities={@threat.components} />
     </div>
     <div>
-      <.label>{dgettext("threats", "Asset")}</.label>
-      <p>{asset_label(@threat)}</p>
+      <.label>{dgettext("threats", "Assets")}</.label>
+      <.entity_links entities={@threat.assets} />
     </div>
   </:attribute>
 </.entity_info>

@@ -8,7 +8,8 @@ defmodule ThreatShield.Threats.Threat do
   alias ThreatShield.Keys
 
   @moduledoc """
-  A threat is a potential danger to an organisation, a component or an asset.
+  A threat is a potential danger to an organisation. It can be linked to several components and
+  assets. `ThreatShield.Threats` sets the links, see `ThreatShield.Links`.
   """
 
   schema "threats" do
@@ -17,8 +18,12 @@ defmodule ThreatShield.Threats.Threat do
     field :name, :string
 
     belongs_to :organisation, Organisation
-    belongs_to :component, Component
-    belongs_to :asset, Asset
+    many_to_many :components, Component, join_through: "threat_components", on_replace: :delete
+    many_to_many :assets, Asset, join_through: "threat_assets", on_replace: :delete
+
+    # Why a threat is in the list of a component: `{:component, c}` or `{:asset, a}`. See
+    # `ThreatShield.Threats.list_for_component/2`.
+    field :origins, :any, virtual: true
 
     has_many :risks, ThreatShield.Risks.Risk
 
@@ -28,7 +33,7 @@ defmodule ThreatShield.Threats.Threat do
   @doc false
   def changeset(threat, attrs) do
     threat
-    |> cast(attrs, [:key, :name, :description, :component_id, :asset_id])
+    |> cast(attrs, [:key, :name, :description])
     |> Keys.validate()
     |> validate_required([:organisation, :name, :description])
     |> validate_length(:name, max: 60)
@@ -72,15 +77,41 @@ defmodule ThreatShield.Threats.Threat do
     |> where([organisation: o], o.id == ^org_id)
   end
 
-  def where_asset(query, asset_id) do
-    query
-    |> where([threat: t], t.asset_id == ^asset_id)
+  @doc """
+  Only threats that are linked to one of the components.
+  """
+  def where_component(query, component_ids) when is_list(component_ids) do
+    linked =
+      from(l in "threat_components", where: l.component_id in ^component_ids, select: l.threat_id)
+
+    where(query, [threat: t], t.id in subquery(linked))
   end
 
-  def where_component(query, component_id) do
-    query
-    |> where([threat: t], t.component_id == ^component_id)
+  def where_component(query, component_id), do: where_component(query, [component_id])
+
+  @doc """
+  Only threats that are linked to one of the assets.
+  """
+  def where_asset(query, asset_ids) when is_list(asset_ids) do
+    linked = from(l in "threat_assets", where: l.asset_id in ^asset_ids, select: l.threat_id)
+    where(query, [threat: t], t.id in subquery(linked))
   end
+
+  def where_asset(query, asset_id), do: where_asset(query, [asset_id])
+
+  @doc """
+  Threats that are linked to one of the components or one of the assets.
+  """
+  def where_component_or_asset(query, component_ids, asset_ids) do
+    by_component =
+      from(l in "threat_components", where: l.component_id in ^component_ids, select: l.threat_id)
+
+    by_asset = from(l in "threat_assets", where: l.asset_id in ^asset_ids, select: l.threat_id)
+
+    where(query, [threat: t], t.id in subquery(by_component) or t.id in subquery(by_asset))
+  end
+
+  def with_links(query), do: preload(query, [:components, :assets])
 
   def with_organisation(query) do
     query
@@ -96,18 +127,6 @@ defmodule ThreatShield.Threats.Threat do
     query
     |> join(:left, [threat: t], assoc(t, :risks), as: :risks)
     |> preload([organisation: o, risks: r], organisation: o, risks: r)
-  end
-
-  def with_component(query) do
-    query
-    |> join(:left, [threat: t], assoc(t, :component), as: :component)
-    |> preload([component: s], component: s)
-  end
-
-  def with_asset(query) do
-    query
-    |> join(:left, [threat: t], assoc(t, :asset), as: :asset)
-    |> preload([asset: a], asset: a)
   end
 
   def with_org_components(query) do

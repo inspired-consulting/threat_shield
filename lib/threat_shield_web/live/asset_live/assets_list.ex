@@ -10,6 +10,7 @@ defmodule ThreatShieldWeb.AssetLive.AssetsList do
   alias ThreatShield.Components.Component
 
   import ThreatShieldWeb.Helpers, only: [link_to: 1]
+  import ThreatShieldWeb.Labels, only: [component_label: 1, not_linked?: 1, origin_label: 2]
 
   require Logger
 
@@ -73,6 +74,15 @@ defmodule ThreatShieldWeb.AssetLive.AssetsList do
             <.entity_key entity={asset} /> {asset.name}
             <p :if={is_list(asset.threats)} class="text-gray-500 text-xs font-normal">
               {asset.threats |> Enum.count()}<span> Threats</span>
+            </p>
+          </:col>
+          <:col :let={asset}>
+            <span :if={not_linked?(asset)} class="text-gray-500">
+              {dgettext("common", "not linked")}
+            </span>
+            <span :if={not not_linked?(asset)}>{component_label(asset)}</span>
+            <p :if={@scope.component} class="text-gray-500 text-xs">
+              {origin_label(asset, @scope.component)}
             </p>
           </:col>
           <:col :let={asset}>{asset.description}</:col>
@@ -148,9 +158,12 @@ defmodule ThreatShieldWeb.AssetLive.AssetsList do
   # events
 
   @impl true
-  def update(%{added_asset: _threat}, socket) do
+  def update(%{added_asset: asset}, socket) do
+    old_assets = socket.assigns[:assets] || []
+
     socket
     |> assign(:show_create_dialog, false)
+    |> assign(:assets, old_assets ++ [reload(socket.assigns.scope, asset)])
     |> ok()
   end
 
@@ -212,7 +225,7 @@ defmodule ThreatShieldWeb.AssetLive.AssetsList do
     assets =
       case scope do
         %Scope{component: %Component{} = component} ->
-          Assets.find_by_component(user, component)
+          Assets.list_for_component(user, component)
 
         _ ->
           Assets.list_assets(user, org)
@@ -227,13 +240,21 @@ defmodule ThreatShieldWeb.AssetLive.AssetsList do
   end
 
   defp prepare_asset(%{component: %Component{} = component}) do
-    Assets.prepare_asset(component.id)
+    Assets.prepare_asset(component)
   end
 
   defp prepare_asset(_other), do: Assets.prepare_asset()
 
   defp create_asset(scope, %{name: name, description: desc}) do
     {:ok, asset} = Assets.add_asset_with_name_and_description(scope, name, desc)
-    asset
+    reload(scope, asset)
   end
+
+  # with the associations, and on the page of a component with the origins
+  defp reload(%Scope{user: user, component: %Component{} = component}, asset) do
+    Enum.find(Assets.list_for_component(user, component), &(&1.id == asset.id)) ||
+      Assets.get_asset!(user, asset.id)
+  end
+
+  defp reload(%Scope{user: user}, asset), do: Assets.get_asset!(user, asset.id)
 end

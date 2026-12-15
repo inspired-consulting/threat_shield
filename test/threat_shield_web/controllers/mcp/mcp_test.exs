@@ -219,17 +219,20 @@ defmodule ThreatShieldWeb.McpTest do
     end
 
     test "create, update, list, and read all kinds of entities", %{secret: secret} do
-      for {kind, parent_field, parent} <- [
-            {"component", nil, nil},
-            {"asset", "component_id", "component"},
-            {"threat", "asset_id", "asset"},
-            {"risk", "threat_id", "threat"},
-            {"mitigation", "risk_id", "risk"}
+      # {kind, field to create it, filter to find it, the kind of the other entity}
+      for {kind, field, filter, parent} <- [
+            {"component", nil, nil, nil},
+            {"asset", "component_ids", "component_id", "component"},
+            {"threat", "asset_ids", "asset_id", "asset"},
+            {"risk", "threat_id", "threat_id", "threat"},
+            {"mitigation", "risk_id", "risk_id", "risk"}
           ],
           reduce: %{} do
         ids ->
-          reference = if parent, do: %{parent_field => ids[parent]}, else: %{}
-          arguments = Map.merge(%{"name" => "New", "description" => "Text"}, reference)
+          link = if field && field =~ "_ids", do: [ids[parent]], else: ids[parent]
+          create = if parent, do: %{field => link}, else: %{}
+          reference = if parent, do: %{filter => ids[parent]}, else: %{}
+          arguments = Map.merge(%{"name" => "New", "description" => "Text"}, create)
 
           assert {:ok, %{"id" => id}} = call(secret, "create_#{kind}", arguments)
 
@@ -256,10 +259,10 @@ defmodule ThreatShieldWeb.McpTest do
             {"get_entity", %{kind: "asset", id: asset.id}},
             {"update_asset", %{id: asset.id, name: "Changed"}},
             {"create_risk", %{threat_id: threat.id, name: "New", description: "Text"}},
-            {"create_threat", %{asset_id: asset.id, name: "New", description: "Text"}}
+            {"create_threat", %{asset_ids: [asset.id], name: "New", description: "Text"}}
           ] do
         assert {:error, text} = call(secret, tool, arguments)
-        assert text =~ "does not exist in this organisation" or text =~ "does not exist"
+        assert text =~ "does not exist" or text =~ "must be ids of this organisation"
       end
     end
 

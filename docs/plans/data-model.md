@@ -1,8 +1,8 @@
 # Plan: new data model
 
 **Status:** in progress. Done: step 1 ([demo data](../specs/demo-data.md)), step 2
-(components instead of systems), step 3 (keys), and step 4 (component tree). Last updated
-2026-12-15.
+(components instead of systems), step 3 (keys), step 4 (component tree), and step 5 (links).
+Last updated 2026-12-16.
 
 The goal is a model that describes real systems and the risk management of an organisation,
 without entering things twice. It covers the issues #186, #187, #188, #190, #191, and #200, and
@@ -12,7 +12,7 @@ The steps may change the API and the MCP tools without compatibility, and may dr
 data.
 
 Decisions: [ADR 0004](../adr/0004-components-instead-of-systems.md) (components) and
-[ADR 0005](../adr/0005-many-to-many-links.md) (links).
+[ADR 0005](../adr/0005-many-to-many-links.md) (links, accepted with step 5).
 
 ## Target
 
@@ -54,9 +54,6 @@ Each step is one PR that can be tested in the running app. It includes the pages
 prompts, the Excel export, the API with its documentation, the MCP tools, and tests with a
 second organisation and a viewer.
 
-5. **Links.** Threats and assets with several components, threats with several assets. Pages
-   and paths of threats and assets no longer depend on a system. The page of a component also
-   shows the threats of its parts and of the assets in it, and names where they come from.
 6. **Assets.** Protection need, classification, owner, and reviews.
 7. **Risks.** Scale of the organisation, current and target rating, treatment, status, owner,
    and reviews. The risk board shows a matrix.

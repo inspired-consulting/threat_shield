@@ -54,9 +54,9 @@ installed (`asdf install`). Run `mix deps.get` when `mix.lock` has changed.
 ### Domain model (the core hierarchy)
 
 ```
-Organisation ──< Component ──< Asset
-      │              │            │
-      └───< Threat <─┘<───────────┘  (a Threat may belong to a Component and/or an Asset)
+Organisation ──< Component ──(parent)── Component
+      ├───< Asset >──< Component            (many-to-many links)
+      └───< Threat >──< Component, Asset    (many-to-many links)
               └──< Risk ──< Mitigation
 ```
 
@@ -106,8 +106,8 @@ schema — security is in the query, not just the UI.
 - **Do not cast foreign keys from parameters** (`organisation_id`, `risk_id`, …). Load the
   parent with `for_user/3` and set it with `put_assoc`.
 - **Check references against the organisation.** When an entity points to another one
-  (a threat to a component or an asset), verify that both belong to the same organisation;
-  see `Threats.create_threat/3`.
+  (a threat to components or assets), verify that both belong to the same organisation;
+  `ThreatShield.Links` does it for the many-to-many links.
 - **Organisation rights go through `Rights`, never through `RBAC`.** `RBAC` returns false
   for every organisation right.
 - **Invites are matched by email address.** They are listed and accepted only for users

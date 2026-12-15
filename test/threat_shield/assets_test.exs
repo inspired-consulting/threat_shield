@@ -24,16 +24,16 @@ defmodule ThreatShield.AssetsTest do
       assert {:ok, %Asset{}} = Assets.create_asset(user, organisation, valid_attrs)
     end
 
-    test "delete_asset_by_id/2 keeps the threats of the asset and clears the reference" do
+    test "delete_asset_by_id/2 keeps the threats of the asset and removes the links" do
       user = AccountsFixtures.user_fixture()
       organisation = OrganisationsFixtures.organisation_fixture(user)
       asset = AssetsFixtures.asset_fixture(user, organisation)
-      threat = ThreatsFixtures.threat_fixture(user, organisation, %{asset_id: asset.id})
+      threat = ThreatsFixtures.threat_fixture(user, organisation, %{asset_ids: [asset.id]})
 
       assert {1, _} = Assets.delete_asset_by_id(user, asset.id)
 
       refute Repo.get(Asset, asset.id)
-      assert %Threat{asset_id: nil} = Repo.get(Threat, threat.id)
+      assert %Threat{assets: []} = Threat |> Repo.get(threat.id) |> Repo.preload(:assets)
     end
 
     test "a component of another organisation is rejected, also for a member of both organisations" do
@@ -47,19 +47,14 @@ defmodule ThreatShield.AssetsTest do
           description: "some description"
         })
 
-      attrs = %{name: "some name", description: "text", component_id: foreign_component.id}
+      attrs = %{name: "some name", description: "text", component_ids: [foreign_component.id]}
 
-      assert_raise Ecto.NoResultsError, fn ->
-        Assets.create_asset(user, organisation, attrs)
-      end
+      assert {:error, changeset} = Assets.create_asset(user, organisation, attrs)
+      assert errors_on(changeset).component_ids == ["must be ids of this organisation"]
 
       asset = AssetsFixtures.asset_fixture(user, organisation)
-
-      assert_raise Ecto.NoResultsError, fn ->
-        Assets.update_asset(user, Assets.get_asset!(user, asset.id), attrs)
-      end
-
-      assert Repo.get!(Asset, asset.id).component_id == nil
+      assert {:error, _} = Assets.update_asset(user, Assets.get_asset!(user, asset.id), attrs)
+      assert (Asset |> Repo.get!(asset.id) |> Repo.preload(:components)).components == []
     end
 
     test "create and update calculate the overall criticality" do

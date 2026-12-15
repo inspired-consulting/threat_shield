@@ -1,7 +1,7 @@
 # 0005 Threats, assets, and mitigations have several links
 
-**Status:** Proposed (2026-12-14). Supersedes [ADR 0001](0001-delete-rules-for-system-and-asset-references.md)
-when it is accepted.
+**Status:** Accepted (2026-12-16). Supersedes [ADR 0001](0001-delete-rules-for-system-and-asset-references.md).
+The links of mitigations to several risks follow in step 8 of the plan.
 
 ## Context
 

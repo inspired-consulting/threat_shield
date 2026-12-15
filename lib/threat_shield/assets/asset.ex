@@ -15,13 +15,18 @@ defmodule ThreatShield.Assets.Asset do
     field :criticality_publication, :float
     field :criticality_overall, :float
 
-    has_many :threats, ThreatShield.Threats.Threat
-    belongs_to :component, Component
+    many_to_many :threats, ThreatShield.Threats.Threat, join_through: "threat_assets"
+    # Set by `ThreatShield.Assets`, see `ThreatShield.Links`.
+    many_to_many :components, Component, join_through: "asset_components", on_replace: :delete
+
+    # Why an asset is in the list of a component: `{:component, c}`. See
+    # `ThreatShield.Assets.list_for_component/2`.
+    field :origins, :any, virtual: true
     belongs_to :organisation, Organisation
     timestamps()
   end
 
-  @fields ~w(key name description component_id criticality_loss criticality_theft criticality_publication criticality_overall)a
+  @fields ~w(key name description criticality_loss criticality_theft criticality_publication criticality_overall)a
 
   @doc false
   def changeset(asset, attrs) do
@@ -85,9 +90,19 @@ defmodule ThreatShield.Assets.Asset do
     |> Organisation.for_user(user_id, right)
   end
 
-  def where_component(query, component_id) do
-    where(query, component_id: ^component_id)
+  @doc """
+  Only assets that are linked to one of the components.
+  """
+  def where_component(query, component_ids) when is_list(component_ids) do
+    linked =
+      from(l in "asset_components", where: l.component_id in ^component_ids, select: l.asset_id)
+
+    where(query, [asset: a], a.id in subquery(linked))
   end
+
+  def where_component(query, component_id), do: where_component(query, [component_id])
+
+  def with_links(query), do: preload(query, :components)
 
   def preload_organisation(query) do
     query
@@ -109,12 +124,6 @@ defmodule ThreatShield.Assets.Asset do
     query
     |> join(:left, [organisation: o], assoc(o, :assets), as: :assets)
     |> preload([organisation: o, assets: a], organisation: {o, assets: a})
-  end
-
-  def with_component(query) do
-    query
-    |> join(:left, [asset: a], assoc(a, :component), as: :component)
-    |> preload([component: s], component: s)
   end
 
   def with_threats(query) do

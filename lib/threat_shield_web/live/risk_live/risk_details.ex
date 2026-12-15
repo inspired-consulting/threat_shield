@@ -12,7 +12,7 @@ defmodule ThreatShieldWeb.RiskLive.RiskDetails do
 
   @moduledoc """
   Live view for showing a risk.
-  The risk always belongs to a threat. But the threat may be part of a component or an asset.
+  The risk always belongs to a threat. It applies to the components and assets of the threat.
   """
 
   @impl true
@@ -28,14 +28,13 @@ defmodule ThreatShieldWeb.RiskLive.RiskDetails do
     threat = %Threat{} = risk.threat
     organisation = threat.organisation
 
-    scope = threat_scope_from_params(user, threat, params)
+    scope = threat_scope(user, threat)
 
     socket
     |> assign(risk: risk)
     |> assign(threat: threat)
     |> assign(organisation: organisation)
     |> assign(membership: scope.membership)
-    |> assign(component: threat.component)
     |> assign(scope: scope)
     |> assign(origin: risk_scope_to_url(scope, risk))
     |> add_breadcrumbs(url)

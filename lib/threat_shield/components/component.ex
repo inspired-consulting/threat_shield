@@ -70,8 +70,8 @@ defmodule ThreatShield.Components.Component do
 
     has_many :children, __MODULE__, foreign_key: :parent_id
 
-    has_many :threats, ThreatShield.Threats.Threat
-    has_many :assets, ThreatShield.Assets.Asset
+    many_to_many :threats, ThreatShield.Threats.Threat, join_through: "threat_components"
+    many_to_many :assets, ThreatShield.Assets.Asset, join_through: "asset_components"
 
     timestamps()
   end

@@ -6,29 +6,24 @@ defmodule ThreatShieldWeb.AssetLive.AssetDetails do
 
   import ThreatShieldWeb.ScopeUrlBinding
 
-  import ThreatShield.Accounts.Organisation,
-    only: [list_component_options: 1, list_asset_options: 1]
+  import ThreatShield.Accounts.Organisation, only: [list_component_options: 1]
 
   import ThreatShieldWeb.Helpers, only: [add_breadcrumbs: 2, get_path_prefix: 1]
 
-  import ThreatShieldWeb.Labels, only: [component_label: 1]
-
   @impl true
-  def mount(%{"asset_id" => asset_id} = params, _session, socket) do
+  def mount(%{"asset_id" => asset_id}, _session, socket) do
     current_user = socket.assigns.current_user
     asset = Assets.get_asset!(current_user, asset_id)
-    threats = Threats.find_by_asset(asset)
+    threats = Threats.find_by_asset(current_user, asset)
 
-    scope = asset_scope_from_params(current_user, asset, params)
+    scope = asset_scope(current_user, asset)
 
     socket
     |> assign(scope: scope)
     |> assign(asset: asset)
     |> assign(threats: threats)
     |> assign(organisation: asset.organisation)
-    |> assign(component: asset.component)
     |> assign(component_options: list_component_options(asset.organisation))
-    |> assign(asset_options: list_asset_options(asset.organisation))
     |> assign(origin: asset_scope_to_url(scope))
     |> ok()
   end
@@ -52,11 +47,15 @@ defmodule ThreatShieldWeb.AssetLive.AssetDetails do
   end
 
   @impl true
-  def handle_info({ThreatShieldWeb.ThreatLive.ThreatForm, {:saved, threat}}, socket) do
+  def handle_info({ThreatShieldWeb.ThreatLive.ThreatForm, {:saved, _threat}}, socket) do
     stale_asset = %Asset{} = socket.assigns.asset
 
+    user = socket.assigns.current_user
+    asset = Assets.get_asset!(user, stale_asset.id)
+
     socket
-    |> assign(asset: %Asset{stale_asset | threats: stale_asset.threats ++ [threat]})
+    |> assign(asset: asset)
+    |> assign(threats: Threats.find_by_asset(user, asset))
     |> noreply()
   end
 
@@ -70,7 +69,6 @@ defmodule ThreatShieldWeb.AssetLive.AssetDetails do
     socket
     |> assign(asset: asset)
     |> assign(organisation: asset.organisation)
-    |> assign(component: asset.component)
     |> assign(page_title: "Show Asset")
     |> noreply()
   end

@@ -163,38 +163,10 @@ defmodule ThreatShieldWeb.Router do
 
       # Assets
 
-      live "/organisations/:org_id/components/:component_id/assets/:asset_id",
-           AssetLive.AssetDetails,
-           :show
-
-      live "/organisations/:org_id/components/:component_id/assets/:asset_id/show/edit",
-           AssetLive.AssetDetails,
-           :edit
-
       live "/organisations/:org_id/assets/:asset_id", AssetLive.AssetDetails, :show
       live "/organisations/:org_id/assets/:asset_id/show/edit", AssetLive.AssetDetails, :edit
 
       # Threats
-
-      live "/organisations/:org_id/components/:component_id/threats/:threat_id/risks/new",
-           ThreatLive.ThreatDetails,
-           :new_risk
-
-      live "/organisations/:org_id/components/:component_id/assets/:asset_id/threats/:threat_id",
-           ThreatLive.ThreatDetails,
-           :show
-
-      live "/organisations/:org_id/assets/:asset_id/threats/:threat_id",
-           ThreatLive.ThreatDetails,
-           :show
-
-      live "/organisations/:org_id/components/:component_id/threats/:threat_id",
-           ThreatLive.ThreatDetails,
-           :show
-
-      live "/organisations/:org_id/components/:component_id/threats/:threat_id/edit",
-           ThreatLive.ThreatDetails,
-           :edit_threat
 
       live "/organisations/:org_id/threats/:threat_id/edit",
            ThreatLive.ThreatDetails,
@@ -218,35 +190,15 @@ defmodule ThreatShieldWeb.Router do
            RiskLive.RiskDetails,
            :edit_risk
 
-      live "/organisations/:org_id/components/:component_id/threats/:threat_id/risks/:risk_id",
-           RiskLive.RiskDetails,
-           :show
-
-      live "/organisations/:org_id/components/:component_id/threats/:threat_id/risks/:risk_id/edit",
-           RiskLive.RiskDetails,
-           :edit_risk
-
-      live "/organisations/:org_id/components/:component_id/threats/:threat_id/risks/:risk_id/mitigations/new",
-           RiskLive.RiskDetails,
-           :new_mitigation
-
       live "/organisations/:org_id/threats/:threat_id/risks/:risk_id/mitigations/new",
            RiskLive.RiskDetails,
            :new_mitigation
 
       # Mitigations
 
-      live "/organisations/:org_id/components/:component_id/threats/:threat_id/risks/:risk_id/mitigations/:mitigation_id",
-           MitigationLive.MitigationDetails,
-           :show
-
       live "/organisations/:org_id/threats/:threat_id/risks/:risk_id/mitigations/:mitigation_id",
            MitigationLive.MitigationDetails,
            :show
-
-      live "/organisations/:org_id/components/:component_id/threats/:threat_id/risks/:risk_id/mitigations/:mitigation_id/edit",
-           MitigationLive.MitigationDetails,
-           :edit_mitigation
 
       live "/organisations/:org_id/threats/:threat_id/risks/:risk_id/mitigations/:mitigation_id/edit",
            MitigationLive.MitigationDetails,

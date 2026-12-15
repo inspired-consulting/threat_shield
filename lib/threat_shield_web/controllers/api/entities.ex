@@ -89,15 +89,12 @@ defmodule ThreatShieldWeb.Api.Entities do
          do: Components.create_component(scope.user, scope.organisation, params)
   end
 
-  defp do_create(:asset, scope, params) do
-    with :ok <- check_references(:asset, scope, params),
-         do: Assets.create_asset(scope.user, scope.organisation, params)
-  end
+  # The contexts check the linked components and assets.
+  defp do_create(:asset, scope, params),
+    do: Assets.create_asset(scope.user, scope.organisation, params)
 
-  defp do_create(:threat, scope, params) do
-    with :ok <- check_references(:threat, scope, params),
-         do: Threats.create_threat(scope.user, scope.organisation, params)
-  end
+  defp do_create(:threat, scope, params),
+    do: Threats.create_threat(scope.user, scope.organisation, params)
 
   defp do_create(:risk, scope, params) do
     with {:ok, threat} <- fetch_parent(scope, params, "threat_id", &Threats.fetch_threat/2),
@@ -127,23 +124,11 @@ defmodule ThreatShieldWeb.Api.Entities do
   defp do_update(:mitigation, user, mitigation, params),
     do: Mitigations.update_mitigation(user, mitigation, params)
 
-  defp check_references(kind, scope, params) when kind in [:asset, :threat] do
-    with {:ok, _} <- fetch_reference(scope, params, "component_id", &Components.fetch_component/2),
-         {:ok, _} <- check_asset(kind, scope, params) do
-      :ok
-    end
-  end
-
   defp check_references(:component, scope, params) do
     with {:ok, _} <- fetch_reference(scope, params, "parent_id", &Components.fetch_component/2),
          do: :ok
   end
 
-  # The parent of the other kinds cannot be changed.
+  # The parent of risks and mitigations cannot be changed.
   defp check_references(_kind, _scope, _params), do: :ok
-
-  defp check_asset(:threat, scope, params),
-    do: fetch_reference(scope, params, "asset_id", &Assets.fetch_asset/2)
-
-  defp check_asset(:asset, _scope, _params), do: {:ok, nil}
 end

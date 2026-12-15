@@ -38,18 +38,18 @@ defmodule ThreatShieldWeb.ThreatLive.ThreatForm do
           label={dgettext("threats", "Description")}
           required
         />
-        <.input
+        <.link_select
           :if={assigns[:component_options]}
-          field={@form[:component_id]}
-          type="select"
-          label="System"
+          field={@form[:component_ids]}
+          linked={@threat.components}
+          label={dgettext("threats", "Components")}
           options={@component_options}
         />
-        <.input
+        <.link_select
           :if={assigns[:asset_options]}
-          field={@form[:asset_id]}
-          type="select"
-          label="Asset"
+          field={@form[:asset_ids]}
+          linked={@threat.assets}
+          label={dgettext("threats", "Assets")}
           options={@asset_options}
         />
         <:actions>

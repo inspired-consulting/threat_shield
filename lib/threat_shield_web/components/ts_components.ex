@@ -176,6 +176,53 @@ defmodule ThreatShieldWeb.TsComponents do
     """
   end
 
+  @doc """
+  A selection of several linked entities, for example the components of a threat. It sends the
+  ids as a list, and an empty value, so that no selection removes all links.
+  """
+  attr :field, Phoenix.HTML.FormField, required: true
+  attr :linked, :any, required: true, doc: "the linked entities, if they are loaded"
+  attr :label, :string, required: true
+  attr :options, :list, required: true
+
+  def link_select(assigns) do
+    %{field: field, linked: linked} = assigns
+
+    value =
+      case field.form.params[to_string(field.field)] do
+        ids when is_list(ids) -> ids
+        _ when is_list(linked) -> Enum.map(linked, & &1.id)
+        _ -> []
+      end
+
+    assigns = assign(assigns, value: value)
+
+    ~H"""
+    <div>
+      <input type="hidden" name={@field.name <> "[]"} value="" />
+      <.input field={@field} type="select" multiple label={@label} options={@options} value={@value} />
+    </div>
+    """
+  end
+
+  @doc """
+  The linked entities as links, or a note that there are none.
+  """
+  attr :entities, :list, required: true
+
+  def entity_links(assigns) do
+    ~H"""
+    <p :if={@entities == []} class="text-gray-500">{dgettext("common", "not linked")}</p>
+    <ul :if={@entities != []}>
+      <li :for={entity <- Enum.sort_by(@entities, & &1.name)}>
+        <.link navigate={ThreatShieldWeb.Helpers.link_to(entity)} class="underline">
+          <.entity_key entity={entity} /> {entity.name}
+        </.link>
+      </li>
+    </ul>
+    """
+  end
+
   # simple components
 
   attr :id, :any, default: nil
