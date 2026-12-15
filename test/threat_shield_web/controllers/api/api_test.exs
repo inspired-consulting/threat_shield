@@ -76,6 +76,12 @@ defmodule ThreatShieldWeb.ApiTest do
     }
   end
 
+  defp schema("components"), do: ThreatShield.Components.Component
+  defp schema("assets"), do: ThreatShield.Assets.Asset
+  defp schema("threats"), do: ThreatShield.Threats.Threat
+  defp schema("risks"), do: ThreatShield.Risks.Risk
+  defp schema("mitigations"), do: ThreatShield.Mitigations.Mitigation
+
   defp parent("risks", ids), do: %{threat_id: ids["threats"]}
   defp parent(_kind, _ids), do: %{}
 
@@ -250,8 +256,49 @@ defmodule ThreatShieldWeb.ApiTest do
 
           conn = request(secret, :patch, "#{path}/#{ids[unquote(kind)]}", %{name: "Changed"})
           assert %{"code" => "forbidden"} = error(conn, 403)
+
+          conn = request(secret, :delete, "#{path}/#{ids[unquote(kind)]}")
+          assert %{"code" => "forbidden"} = error(conn, 403)
         end
+
+        assert json_response(request(api_token_fixture(user, organisation), :get, path), 200)[
+                 "total"
+               ] == 1
       end
+
+      test "#{kind}: deletes", %{secret: secret, ids: ids, foreign_ids: foreign_ids} do
+        path = "/#{unquote(kind)}"
+
+        # The user is a member of the other organisation, but the token is not.
+        foreign = "#{path}/#{foreign_ids[unquote(kind)]}"
+        assert error(request(secret, :delete, foreign), 404)
+        assert Repo.get!(schema(unquote(kind)), foreign_ids[unquote(kind)])
+
+        own = "#{path}/#{ids[unquote(kind)]}"
+        conn = request(secret, :delete, own)
+        assert response(conn, 204) == ""
+        assert error(request(secret, :get, own), 404)
+        assert error(request(secret, :delete, own), 404)
+        assert error(request(secret, :delete, "#{path}/x"), 404)
+      end
+    end
+
+    test "a delete removes the dependent entities and the links", %{secret: secret, ids: ids} do
+      count = fn kind -> json_response(request(secret, :get, "/#{kind}"), 200)["total"] end
+
+      # The threat takes its risk with it; the mitigation stays without a link.
+      assert response(request(secret, :delete, "/threats/#{ids["threats"]}"), 204)
+      assert count.("risks") == 0
+      mitigation = "/mitigations/#{ids["mitigations"]}"
+      assert json_response(request(secret, :get, mitigation), 200)["data"]["risk_ids"] == []
+
+      # The component takes its parts with it; the asset stays without a link.
+      body = %{name: "Part", description: "D", parent_id: ids["components"]}
+      assert json_response(request(secret, :post, "/components", body), 201)
+      assert response(request(secret, :delete, "/components/#{ids["components"]}"), 204)
+      assert count.("components") == 0
+      asset = "/assets/#{ids["assets"]}"
+      assert json_response(request(secret, :get, asset), 200)["data"]["component_ids"] == []
     end
 
     test "references must belong to the organisation", %{
@@ -534,7 +581,7 @@ defmodule ThreatShieldWeb.ApiTest do
 
   test "an unknown path or method", %{secret: secret, ids: ids} do
     assert error(request(secret, :get, "/unknown"), 404)
-    assert error(request(secret, :delete, "/assets/#{ids["assets"]}"), 404)
+    assert error(request(secret, :put, "/assets/#{ids["assets"]}"), 404)
     assert Repo.get!(ThreatShield.Assets.Asset, ids["assets"])
   end
 

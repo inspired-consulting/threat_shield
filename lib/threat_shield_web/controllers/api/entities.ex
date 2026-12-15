@@ -46,7 +46,7 @@ defmodule ThreatShieldWeb.Api.Entities do
     do: [risk_id: :id, status: Mitigation.statuses(), owner_member_id: :id]
 
   @doc """
-  The right that is needed to create or update an entity.
+  The right that is needed to create, update, or delete an entity.
   """
   def right(:create, :component), do: :create_component
   def right(:create, :asset), do: :create_asset
@@ -58,6 +58,11 @@ defmodule ThreatShieldWeb.Api.Entities do
   def right(:update, :threat), do: :edit_threat
   def right(:update, :risk), do: :edit_risk
   def right(:update, :mitigation), do: :edit_mitigation
+  def right(:delete, :component), do: :delete_component
+  def right(:delete, :asset), do: :delete_asset
+  def right(:delete, :threat), do: :delete_threat
+  def right(:delete, :risk), do: :delete_risk
+  def right(:delete, :mitigation), do: :delete_mitigation
 
   @doc """
   Returns `{:ok, page}` with a `ThreatShield.Page`.
@@ -132,6 +137,37 @@ defmodule ThreatShieldWeb.Api.Entities do
 
   defp do_update(:mitigation, user, mitigation, params),
     do: Mitigations.update_mitigation(user, mitigation, params)
+
+  @doc """
+  Deletes one entity. Returns `{:ok, entity}` with the entity as it was before.
+
+  The database deletes what depends on it: the parts of a component and the risks of a
+  threat. Of the other entities only the links are removed, see `docs/specs/data-model.md`.
+  """
+  def delete(%Scope{} = scope, kind, id) do
+    # `get/3` limits the entity to the organisation of the token. The functions of the
+    # contexts would find it in every organisation of the user.
+    with :ok <- check_right(scope, right(:delete, kind)),
+         {:ok, entity} <- get(scope, kind, id) do
+      case do_delete(kind, scope.user, entity.id) do
+        {1, _} -> {:ok, entity}
+        # deleted in the meantime, or the role changed
+        _ -> {:error, :not_found}
+      end
+    end
+  end
+
+  defp do_delete(:component, user, id), do: Components.delete_component_by_id!(user, id)
+  defp do_delete(:asset, user, id), do: Assets.delete_asset_by_id(user, id)
+  defp do_delete(:risk, user, id), do: Risks.delete_risk_by_id!(user, id)
+  defp do_delete(:mitigation, user, id), do: Mitigations.delete_mitigation_by_id!(user, id)
+
+  defp do_delete(:threat, user, id) do
+    case Threats.delete_threat_by_id(user, id) do
+      {:ok, count} -> {count, nil}
+      {:error, _} -> {0, nil}
+    end
+  end
 
   defp check_references(:component, scope, params) do
     with {:ok, _} <- fetch_reference(scope, params, "parent_id", &Components.fetch_component/2),

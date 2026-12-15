@@ -153,7 +153,7 @@ defmodule ThreatShieldWeb.McpTest do
 
       for headers <- [headers, []] do
         result = json_response(post_mcp(secret, message("tools/list", %{}), headers), 200)
-        assert length(result["result"]["tools"]) == 13
+        assert length(result["result"]["tools"]) == 18
       end
 
       params = %{name: "get_organisation"}
@@ -183,7 +183,7 @@ defmodule ThreatShieldWeb.McpTest do
   describe "tools" do
     test "have complete definitions", %{secret: secret} do
       tools = json_response(modern(secret, "tools/list"), 200)["result"]["tools"]
-      assert length(tools) == 13
+      assert length(tools) == 18
 
       filters = Enum.find(tools, &(&1["name"] == "list_entities"))["inputSchema"]["properties"]
       assert filters["component_id"]["description"] == "Filter, only for: asset, threat"
@@ -203,6 +203,7 @@ defmodule ThreatShieldWeb.McpTest do
 
       assert Enum.take(tool_names(secret), 3) == @reading_tools
       assert "update_mitigation" in tool_names(secret)
+      assert "delete_mitigation" in tool_names(secret)
 
       for {secret, message} <- [
             {api_token_fixture(viewer, organisation), "Your role does not allow"},
@@ -246,6 +247,38 @@ defmodule ThreatShieldWeb.McpTest do
 
           Map.put(ids, kind, id)
       end
+    end
+
+    test "delete entities of the organisation", %{user: user, organisation: organisation} = c do
+      asset = asset_fixture(user, organisation, %{key: "A-7"})
+      threat = threat_fixture(user, organisation, %{asset_ids: [asset.id]})
+      other = organisation_fixture(user)
+      foreign = asset_fixture(user, other)
+
+      assert {:error, text} = call(c.secret, "delete_asset", %{id: foreign.id})
+      assert text =~ "does not exist"
+      assert ThreatShield.Repo.get!(ThreatShield.Assets.Asset, foreign.id)
+
+      assert {:ok, %{"deleted" => deleted}} = call(c.secret, "delete_asset", %{id: asset.id})
+
+      assert deleted == %{
+               "kind" => "asset",
+               "id" => asset.id,
+               "key" => "A-7",
+               "name" => asset.name
+             }
+
+      assert {:error, _} = call(c.secret, "delete_asset", %{id: asset.id})
+
+      assert {:ok, %{"asset_ids" => []}} =
+               call(c.secret, "get_entity", %{kind: "threat", id: threat.id})
+
+      viewer = user_fixture()
+      membership_fixture(organisation, viewer, :viewer)
+      secret = api_token_fixture(viewer, organisation)
+      assert {:error, text} = call(secret, "delete_threat", %{id: threat.id})
+      assert text =~ "Your role does not allow"
+      assert {:ok, _} = call(c.secret, "delete_threat", %{id: threat.id})
     end
 
     test "do not reach another organisation of the user", %{user: user, secret: secret} do

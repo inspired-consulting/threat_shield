@@ -39,7 +39,7 @@ http -A bearer -a $TOKEN https://app.threatshield.eu/api/v1/assets
 |---------------------------------------------------------------|--------------|
 | `/organisation`                                               | `GET`        |
 | `/components`, `/assets`, `/threats`, `/risks`, `/mitigations` | `GET`, `POST` |
-| The same paths with `/{id}`                                   | `GET`, `PATCH` |
+| The same paths with `/{id}`                                   | `GET`, `PATCH`, `DELETE` |
 
 The systems of the app are `components`, see [Data model](data-model.md).
 
@@ -76,6 +76,19 @@ client, also if the user is a member there.
 - Read-only and unknown fields are ignored, so a client can send back an entity that it has read.
 - The owner of an asset, a risk, or a mitigation is `owner_member_id` or `owner_text`, not both.
   The ids of the members are in `GET /organisation`. To change from one to the other, send `null` for the old field.
+
+## Deleting
+
+`DELETE` returns `204` without a body. A second `DELETE` returns `404`. What depends on the entity
+is deleted with it, as on the pages:
+
+| Kind       | Also deleted   | Stays, without the link     |
+|------------|----------------|-----------------------------|
+| component  | its parts      | assets, threats             |
+| asset      | -              | threats, components         |
+| threat     | its risks      | mitigations                 |
+| risk       | -              | mitigations                 |
+| mitigation | -              | risks                       |
 
 ## Errors
 
