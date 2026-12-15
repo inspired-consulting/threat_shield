@@ -12,7 +12,7 @@ defmodule ThreatShieldWeb.RiskLive.RiskScaleLive do
   @impl true
   def render(assigns) do
     ~H"""
-    <section class="w-full bg-white py-4 shadow-primary-200 shadow-sm">
+    <section class="w-full bg-white py-4 shadow-primary-200 shadow-xs">
       <div class="ts-container">
         <.header>
           <.h1>{dgettext("risks", "Risk scale")}</.h1>
@@ -25,7 +25,7 @@ defmodule ThreatShieldWeb.RiskLive.RiskScaleLive do
       </div>
     </section>
 
-    <section class="ts-container mt-4 px-6 py-6 bg-white rounded-lg shadow">
+    <section class="ts-container mt-4 px-6 py-6 bg-white rounded-lg shadow-sm">
       <p class="mb-4">
         {dgettext(
           "risks",
