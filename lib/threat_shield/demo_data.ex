@@ -99,36 +99,47 @@ defmodule ThreatShield.DemoData do
        %{
          name: "Customer data",
          description: "Names, addresses, and order history of all customers.",
-         criticality_loss: 3.0,
-         criticality_theft: 5.0,
-         criticality_publication: 5.0
+         confidentiality: 5,
+         integrity: 4,
+         availability: 3,
+         classification: :strictly_confidential,
+         owner: :editor,
+         last_review: ~D[2026-09-01],
+         next_review: ~D[2027-03-01]
        }},
     catalogue:
       {[:storefront, :shop_server],
        %{
          name: "Product catalogue",
          description: "Descriptions, pictures, and prices of all products.",
-         criticality_loss: 3.0,
-         criticality_theft: 1.0,
-         criticality_publication: 0.0
+         confidentiality: 1,
+         integrity: 4,
+         availability: 3,
+         classification: :public,
+         owner_text: "Marketing"
        }},
     stock:
       {[:warehouse, :scanners],
        %{
          name: "Stock data",
          description: "Number and place of each product in the warehouse.",
-         criticality_loss: 4.0,
-         criticality_theft: 1.0,
-         criticality_publication: 1.0
+         confidentiality: 2,
+         integrity: 4,
+         availability: 4,
+         classification: :internal,
+         owner_text: "Warehouse manager",
+         last_review: ~D[2025-06-01],
+         next_review: ~D[2026-06-01]
        }},
     contracts:
       {[],
        %{
          name: "Supplier contracts",
          description: "Contracts with purchase prices. They are kept on the file server.",
-         criticality_loss: 2.0,
-         criticality_theft: 3.0,
-         criticality_publication: 4.0
+         confidentiality: 4,
+         integrity: 3,
+         availability: 2,
+         classification: :confidential
        }}
   }
 
@@ -300,9 +311,11 @@ defmodule ThreatShield.DemoData do
     {:ok, %Organisation{} = organisation} =
       Organisations.create_organisation(@organisation, owner)
 
-    for role <- [:editor, :viewer] do
-      Repo.insert!(%Membership{organisation: organisation, user: users[role], role: role})
-    end
+    members =
+      Map.new([:editor, :viewer], fn role ->
+        {role,
+         Repo.insert!(%Membership{organisation: organisation, user: users[role], role: role})}
+      end)
 
     components =
       Enum.reduce(@components, %{}, fn {name, {parent, attrs}}, ids ->
@@ -313,7 +326,13 @@ defmodule ThreatShield.DemoData do
 
     assets =
       Map.new(@assets, fn {name, {linked, attrs}} ->
-        attrs = Map.put(attrs, :component_ids, Enum.map(linked, &components[&1]))
+        {owner_role, attrs} = Map.pop(attrs, :owner)
+
+        attrs =
+          attrs
+          |> Map.put(:component_ids, Enum.map(linked, &components[&1]))
+          |> Map.put(:owner_member_id, if(owner_role, do: members[owner_role].id))
+
         {:ok, asset} = Assets.create_asset(owner, organisation, attrs, auto_key: true)
         {name, asset.id}
       end)

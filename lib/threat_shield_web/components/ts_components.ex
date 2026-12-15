@@ -262,10 +262,7 @@ defmodule ThreatShieldWeb.TsComponents do
   attr :name, :any
   attr :label, :string, default: nil
   attr :value, :any
-
-  attr :rest, :global,
-    include: ~w(accept autocomplete capture cols disabled form list max maxlength min minlength
-                multiple pattern placeholder readonly required rows size step)
+  attr :title, :string, default: nil
 
   def criticality_display(assigns) do
     ~H"""
@@ -273,6 +270,7 @@ defmodule ThreatShieldWeb.TsComponents do
       <.label for={@id}>{@label}</.label>
       <span
         class="inline-block w-10 h-10 text-center leading-9 text-gray-800 font-semibold rounded-full appearance-none cursor-pointer border-2"
+        title={@title}
         style={"background-color: #{color_code_for_criticality(@value, 0.4)}; border-color: #{color_code_for_criticality(@value, 1)}"}
       >
         {@value}

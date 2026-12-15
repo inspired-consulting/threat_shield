@@ -13,6 +13,7 @@ defmodule ThreatShieldWeb.ApiTest do
   import ThreatShield.RisksFixtures
   import ThreatShield.ThreatsFixtures
 
+  alias ThreatShield.Accounts.Membership
   alias ThreatShield.Repo
   alias ThreatShield.Components
   alias ThreatShieldWeb.Api.OpenApi
@@ -313,6 +314,77 @@ defmodule ThreatShieldWeb.ApiTest do
 
       conn = request(secret, :post, "/threats", %{name: "N", description: "D"})
       assert %{"asset_ids" => [], "component_ids" => []} = json_response(conn, 201)["data"]
+    end
+
+    test "protection need, classification, owner, and reviews of an asset",
+         %{secret: secret, ids: ids, user: user, organisation: organisation} do
+      member = Repo.get_by!(Membership, user_id: user.id, organisation_id: organisation.id)
+
+      members = json_response(request(secret, :get, "/organisation"), 200)["data"]["members"]
+      assert members == [%{"id" => member.id, "name" => user.email}]
+
+      path = "/assets/#{ids["assets"]}"
+
+      body = %{
+        confidentiality: 4,
+        availability: 2,
+        classification: "confidential",
+        owner_member_id: member.id,
+        next_review: "2027-02-01"
+      }
+
+      data = json_response(request(secret, :patch, path, body), 200)["data"]
+
+      assert %{
+               "confidentiality" => 4,
+               "integrity" => nil,
+               "availability" => 2,
+               "protection_need" => 4,
+               "classification" => "confidential",
+               "owner_member_id" => member_id,
+               "owner_text" => nil,
+               "owner_name" => owner_name,
+               "next_review" => "2027-02-01"
+             } = data
+
+      assert member_id == member.id
+      assert owner_name == user.email
+
+      total = fn query ->
+        json_response(request(secret, :get, "/assets?" <> query), 200)["total"]
+      end
+
+      assert total.("classification=confidential&owner_member_id=#{member.id}") == 1
+      assert total.("classification=public") == 0
+      assert error(request(secret, :get, "/assets?classification=secret"), 400)
+
+      # read-only fields are ignored
+      conn = request(secret, :patch, path, %{protection_need: 1, owner_name: "x"})
+
+      assert %{"protection_need" => 4, "owner_name" => ^owner_name} =
+               json_response(conn, 200)["data"]
+
+      conn = request(secret, :patch, path, %{owner_text: "Sales"})
+
+      assert error(conn, 422)["fields"] == %{
+               "owner_text" => ["choose a member or enter a text, not both"]
+             }
+
+      conn = request(secret, :patch, path, %{owner_member_id: nil, owner_text: "Sales"})
+
+      assert %{"owner_member_id" => nil, "owner_name" => "Sales"} =
+               json_response(conn, 200)["data"]
+    end
+
+    test "the owner of an asset must be a member of the organisation",
+         %{secret: secret, ids: ids} do
+      other = organisation_fixture(user_fixture())
+      stranger = Repo.get_by!(Membership, organisation_id: other.id)
+
+      for id <- [stranger.id, "x", 99_999_999_999_999_999_999] do
+        conn = request(secret, :patch, "/assets/#{ids["assets"]}", %{owner_member_id: id})
+        assert error(conn, 422)["fields"] == %{"owner_member_id" => ["is not a member"]}
+      end
     end
 
     test "attributes of a component", %{secret: secret, ids: ids} do

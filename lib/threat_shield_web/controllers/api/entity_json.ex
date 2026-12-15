@@ -8,6 +8,7 @@ defmodule ThreatShieldWeb.Api.EntityJSON do
   alias ThreatShield.Assets.Asset
   alias ThreatShield.Links
   alias ThreatShield.Mitigations.Mitigation
+  alias ThreatShield.Owner
   alias ThreatShield.Page
   alias ThreatShield.Risks.Risk
   alias ThreatShield.Components.Component
@@ -25,8 +26,11 @@ defmodule ThreatShieldWeb.Api.EntityJSON do
     asset
     |> fields(
       @base ++
-        ~w(criticality_loss criticality_theft criticality_publication criticality_overall)a
+        ~w(confidentiality integrity availability classification owner_member_id owner_text
+           last_review next_review)a
     )
+    |> Map.put(:protection_need, Asset.protection_need(asset))
+    |> Map.put(:owner_name, Owner.label(asset))
     |> Map.put(:component_ids, Links.ids(asset.components))
   end
 
@@ -47,6 +51,15 @@ defmodule ThreatShieldWeb.Api.EntityJSON do
         ~w(risk_id status issue_link is_implemented implementation_date implementation_notes
            verification_date verification_method verification_result)a
     )
+  end
+
+  @doc """
+  The organisation with its members, as `{name, membership id}` from `ThreatShield.Owner.options/2`.
+  """
+  def organisation(%Organisation{} = organisation, members) do
+    organisation
+    |> data()
+    |> Map.put(:members, for({name, id} <- members, do: %{id: id, name: name}))
   end
 
   def page(%Page{} = page) do

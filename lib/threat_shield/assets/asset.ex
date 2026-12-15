@@ -1,19 +1,29 @@
 defmodule ThreatShield.Assets.Asset do
   use Ecto.Schema
+  use Gettext, backend: ThreatShieldWeb.Gettext
   import Ecto.Changeset
 
   alias ThreatShield.Components.Component
   alias ThreatShield.Accounts.Organisation
   alias ThreatShield.Keys
 
+  @classifications [:public, :internal, :confidential, :strictly_confidential]
+  @levels 1..5
+
   schema "assets" do
     field :key, :string
     field :name, :string
     field :description, :string
-    field :criticality_loss, :float
-    field :criticality_theft, :float
-    field :criticality_publication, :float
-    field :criticality_overall, :float
+    # Protection need, from 1 to 5, see `levels/0`
+    field :confidentiality, :integer
+    field :integrity, :integer
+    field :availability, :integer
+    field :classification, Ecto.Enum, values: @classifications
+    # Set by `ThreatShield.Owner`
+    belongs_to :owner_member, ThreatShield.Accounts.Membership
+    field :owner_text, :string
+    field :last_review, :date
+    field :next_review, :date
 
     many_to_many :threats, ThreatShield.Threats.Threat, join_through: "threat_assets"
     # Set by `ThreatShield.Assets`, see `ThreatShield.Links`.
@@ -26,45 +36,73 @@ defmodule ThreatShield.Assets.Asset do
     timestamps()
   end
 
-  @fields ~w(key name description criticality_loss criticality_theft criticality_publication criticality_overall)a
+  @fields ~w(key name description confidentiality integrity availability classification
+              owner_text last_review next_review)a
+  @protection ~w(confidentiality integrity availability)a
 
   @doc false
   def changeset(asset, attrs) do
-    asset
-    |> cast(attrs, @fields)
-    |> Keys.validate()
-    |> validate_required([:name, :description, :organisation])
-    |> validate_length(:name, max: 60)
-    |> validate_length(:description, max: 4000)
-    |> validate_number(:criticality_loss, greater_than_or_equal_to: 0, less_than_or_equal_to: 5)
-    |> validate_number(:criticality_theft, greater_than_or_equal_to: 0, less_than_or_equal_to: 5)
-    |> validate_number(:criticality_publication,
-      greater_than_or_equal_to: 0,
-      less_than_or_equal_to: 5
-    )
-    |> validate_number(:criticality_overall,
-      greater_than_or_equal_to: 0,
-      less_than_or_equal_to: 5
-    )
+    changeset =
+      asset
+      |> cast(attrs, @fields)
+      |> Keys.validate()
+      |> validate_required([:name, :description, :organisation])
+      |> validate_length(:name, max: 60)
+      |> validate_length(:description, max: 4000)
+      |> validate_length(:owner_text, max: 100)
+
+    Enum.reduce(@protection, changeset, &validate_inclusion(&2, &1, @levels))
+  end
+
+  def classifications(), do: @classifications
+  def protection_fields(), do: @protection
+
+  @doc """
+  The levels of the protection need, with their names.
+  """
+  def levels() do
+    [
+      {1, dgettext("assets", "very low")},
+      {2, dgettext("assets", "low")},
+      {3, dgettext("assets", "medium")},
+      {4, dgettext("assets", "high")},
+      {5, dgettext("assets", "very high")}
+    ]
+  end
+
+  def level_label(level) do
+    case List.keyfind(levels(), level, 0) do
+      {_, label} -> label
+      nil -> nil
+    end
+  end
+
+  def classification_label(:public), do: dgettext("assets", "public")
+  def classification_label(:internal), do: dgettext("assets", "internal")
+  def classification_label(:confidential), do: dgettext("assets", "confidential")
+
+  def classification_label(:strictly_confidential),
+    do: dgettext("assets", "strictly confidential")
+
+  def classification_label(_none), do: nil
+
+  @doc """
+  The overall protection need: the highest of the three values, or `nil` if none is set.
+  """
+  def protection_need(%__MODULE__{} = asset) do
+    case for(field <- @protection, value = Map.get(asset, field), value != nil, do: value) do
+      [] -> nil
+      values -> Enum.max(values)
+    end
   end
 
   @doc """
-  The overall criticality is at least the average of the three single values. The user
-  can set a higher value.
+  True if the next review is before `today`.
   """
-  def calc_overall_criticality(%__MODULE__{
-        criticality_loss: loss,
-        criticality_theft: theft,
-        criticality_publication: publication,
-        criticality_overall: overall
-      }) do
-    if not is_nil(loss) and not is_nil(theft) and not is_nil(publication) do
-      calc = (loss + theft + publication) / 3
-      max(calc, overall || 0.0)
-    else
-      overall
-    end
-  end
+  def review_due?(%__MODULE__{next_review: %Date{} = next}, %Date{} = today),
+    do: Date.before?(next, today)
+
+  def review_due?(_asset, _today), do: false
 
   import Ecto.Query
 
@@ -103,6 +141,8 @@ defmodule ThreatShield.Assets.Asset do
   def where_component(query, component_id), do: where_component(query, [component_id])
 
   def with_links(query), do: preload(query, :components)
+
+  def with_owner(query), do: preload(query, ^ThreatShield.Owner.preload())
 
   def preload_organisation(query) do
     query

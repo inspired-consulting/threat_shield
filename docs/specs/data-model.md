@@ -1,7 +1,7 @@
 # Data model
 
 This document grows with the steps of the [plan](../plans/data-model.md). So far it describes
-the component tree, the links, and keys.
+the component tree, the links, assets, and keys.
 
 ## Components
 
@@ -58,6 +58,33 @@ Threats, assets, and components are linked many-to-many, see
   So are AI suggestions there.
 - The Excel export lists the names of the linked entities. The prompt for mitigations names all
   components of the threat.
+
+## Assets
+
+An asset is information that needs protection, for example customer data. The technology that
+stores or processes it is a component, see [Links](#links). The assets of an organisation are
+its asset inventory.
+
+| Field           | Values                                                             |
+|-----------------|--------------------------------------------------------------------|
+| Confidentiality, integrity, availability | 1 very low, 2 low, 3 medium, 4 high, 5 very high, or not rated |
+| Protection need | the highest of the three values, calculated and not stored        |
+| Classification  | public, internal, confidential, strictly confidential, or none    |
+| Owner           | a member of the organisation or a text, see below                  |
+| Last and next review | dates                                                         |
+
+- **Owner:** a member of the organisation or a text such as a role, not both, see
+  [ADR 0006](../adr/0006-owner-as-member-or-text.md). When the member leaves the organisation,
+  the asset has no owner. `ThreatShield.Owner` holds these rules.
+- **Review:** a review is overdue when the date of the next review has passed. The list and the
+  detail page show it.
+- The list of assets shows the classification, the owner, and the protection need. The prompt
+  for threat suggestions names the classification and the protection need of the asset.
+- The API and the MCP tools return `protection_need` and `owner_name` as read-only fields. They
+  can filter by `classification` and `owner_member_id`. The organisation lists its members with
+  their ids.
+- The old fields `criticality_*` (0 to 5) were replaced. Theft and publication became
+  confidentiality, loss became availability, rounded; 0 became "not rated".
 
 ## Keys
 

@@ -72,12 +72,22 @@ defmodule ThreatShield.ChangesetsTest do
     refute Map.has_key?(errors_on(valid), :severity)
   end
 
-  test "asset criticality is between 0 and 5" do
-    changeset = Asset.changeset(%Asset{}, %{criticality_loss: 6, criticality_overall: -0.5})
+  test "asset protection levels are from 1 to 5, and the classification is a known level" do
+    changeset =
+      Asset.changeset(%Asset{}, %{
+        confidentiality: 6,
+        integrity: 0,
+        availability: 5,
+        classification: "secret",
+        owner_text: String.duplicate("x", 101)
+      })
 
     errors = errors_on(changeset)
-    assert errors.criticality_loss == ["must be less than or equal to 5"]
-    assert errors.criticality_overall == ["must be greater than or equal to 0"]
+    assert errors.confidentiality == ["is invalid"]
+    assert errors.integrity == ["is invalid"]
+    refute Map.has_key?(errors, :availability)
+    assert errors.classification == ["is invalid"]
+    assert errors.owner_text == ["should be at most 100 character(s)"]
   end
 
   test "attribute values must be short texts" do

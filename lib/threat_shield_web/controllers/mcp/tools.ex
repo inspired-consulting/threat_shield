@@ -7,6 +7,7 @@ defmodule ThreatShieldWeb.Mcp.Tools do
 
   alias ThreatShield.ApiTokens.ApiToken
   alias ThreatShield.Members.Rights
+  alias ThreatShield.Owner
   alias ThreatShield.Scope
   alias ThreatShieldWeb.Api.{Entities, EntityJSON, Errors, OpenApi}
 
@@ -63,7 +64,9 @@ defmodule ThreatShieldWeb.Mcp.Tools do
   defp definition(_name, :organisation) do
     %{
       title: "Read the organisation",
-      description: "Returns the name, the location, and the attributes of the organisation.",
+      description:
+        "Returns the name, the location, the attributes, and the members of the organisation. " <>
+          "The id of a member is the value for owner_member_id.",
       inputSchema: %{type: "object", properties: %{}, additionalProperties: false},
       annotations: %{readOnlyHint: true, openWorldHint: false}
     }
@@ -178,7 +181,8 @@ defmodule ThreatShieldWeb.Mcp.Tools do
     end
   end
 
-  defp run(:organisation, scope, _arguments), do: {:ok, EntityJSON.data(scope.organisation)}
+  defp run(:organisation, %{user: user, organisation: organisation}, _arguments),
+    do: {:ok, EntityJSON.organisation(organisation, Owner.options(user, organisation.id))}
 
   defp run(:list, scope, arguments) do
     {kind, params} = Map.pop(arguments, "kind")

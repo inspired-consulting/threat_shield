@@ -177,7 +177,7 @@ defmodule ThreatShield.Accounts.Organisation do
   def with_assets(query) do
     query
     |> join(:left, [organisation: o], assoc(o, :assets), as: :assets)
-    |> preload([assets: a], assets: {a, :components})
+    |> preload([assets: a], assets: {a, [:components, owner_member: :user]})
   end
 
   def with_memberships(query) do

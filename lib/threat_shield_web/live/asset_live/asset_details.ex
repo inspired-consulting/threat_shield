@@ -3,6 +3,8 @@ defmodule ThreatShieldWeb.AssetLive.AssetDetails do
 
   alias ThreatShield.{Assets, Threats}
   alias ThreatShield.Assets.Asset
+  alias ThreatShield.Owner
+  alias ThreatShieldWeb.AssetLive.AssetForm
 
   import ThreatShieldWeb.ScopeUrlBinding
 

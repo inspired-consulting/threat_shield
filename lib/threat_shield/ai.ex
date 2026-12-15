@@ -100,12 +100,12 @@ defmodule ThreatShield.AI do
       %{asset: %Asset{} = asset, component: %Component{} = component} ->
         suggest(:threats, asset.organisation, asset.threats,
           focus:
-            " The threats should be specific to #{component_text(component)} and the asset '#{asset.name}'."
+            " The threats should be specific to #{component_text(component)} and #{asset_text(asset)}."
         )
 
       %{asset: %Asset{} = asset} ->
         suggest(:threats, asset.organisation, asset.threats,
-          focus: " The threats should be specific to the asset '#{asset.name}'"
+          focus: " The threats should be specific to #{asset_text(asset)}."
         )
 
       %{component: %Component{} = component} ->
@@ -162,6 +162,27 @@ defmodule ThreatShield.AI do
   defp component_text(%Component{} = component, all),
     do:
       ~s(the #{Component.kind_label(component)} component "#{Component.path_name(component, all)}")
+
+  # The asset with its classification and protection need, if they are set
+  defp asset_text(%Asset{} = asset) do
+    levels =
+      for field <- Asset.protection_fields(), level = Map.get(asset, field), level != nil do
+        "#{field} #{Asset.level_label(level)}"
+      end
+
+    details =
+      [
+        asset.classification &&
+          "classification #{Asset.classification_label(asset.classification)}",
+        levels != [] && "protection need: " <> Enum.join(levels, ", ")
+      ]
+      |> Enum.filter(&is_binary/1)
+
+    case details do
+      [] -> "the asset '#{asset.name}'"
+      _ -> "the asset '#{asset.name}' (#{Enum.join(details, "; ")})"
+    end
+  end
 
   # Asks for five suggestions of the given kind.
   #
