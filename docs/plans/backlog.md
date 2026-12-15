@@ -1,9 +1,20 @@
 # Backlog
 
-**Status:** open list. Last updated 2026-12-14.
+**Status:** open list. Last updated 2026-12-15.
 
 Short entries for open work without a plan of its own. When work on an entry starts and
 needs steps, it gets its own file in this folder and is removed from here.
+
+## Data model: further work
+
+The plan for the new data model is built, see [Data model](../specs/data-model.md). Left for later:
+
+- Relations between components: "uses" and "runs on".
+- Import and export of an organisation (#192). It finds existing entries by their key.
+- Risk acceptance with person, reason, and end date (#189).
+- Suppliers (#194) and controls (#195).
+- A risk names the affected components itself. Today it uses the links of its threat.
+- Own classification levels of an organisation. Today there are four fixed levels.
 
 ## Replace Mailgun with Azure Communication Services
 

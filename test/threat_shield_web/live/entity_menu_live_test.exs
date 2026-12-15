@@ -48,7 +48,7 @@ defmodule ThreatShieldWeb.EntityMenuLiveTest do
       asset: org_path <> "/assets/#{asset.id}",
       threat: threat_path,
       risk: risk_path,
-      mitigation: risk_path <> "/mitigations/#{mitigation.id}"
+      mitigation: org_path <> "/mitigations/#{mitigation.id}"
     }
 
     %{

@@ -11,6 +11,7 @@ defmodule ThreatShield.DemoData do
   alias ThreatShield.Accounts
   alias ThreatShield.Accounts.{Membership, Organisation, User}
   alias ThreatShield.{Assets, Mitigations, Organisations, Risks, Components, Threats}
+  alias ThreatShield.Mitigations.Mitigation
   alias ThreatShield.Repo
 
   @users [
@@ -177,8 +178,10 @@ defmodule ThreatShield.DemoData do
           },
           %{
             name: "Yearly penetration test",
-            description: "An external company tests the web shop.",
-            status: :open
+            description: "An external company tests the web shop, also the login.",
+            status: :open,
+            due_date: ~D[2027-03-31],
+            owner: :editor
           }
         ]}
      ]},
@@ -202,6 +205,7 @@ defmodule ThreatShield.DemoData do
           owner_text: "Head of customer service"
         },
         [
+          {:link, "Yearly penetration test"},
           %{
             name: "Limit login attempts",
             description: "Block an account for some minutes after several wrong passwords.",
@@ -238,7 +242,9 @@ defmodule ThreatShield.DemoData do
           %{
             name: "Offline backup",
             description: "Keep a daily copy of the data without a connection to the network.",
-            status: :in_progress
+            status: :in_progress,
+            due_date: ~D[2026-11-30],
+            owner_text: "IT service provider"
           }
         ]},
        {%{
@@ -364,7 +370,7 @@ defmodule ThreatShield.DemoData do
         {name, asset.id}
       end)
 
-    for {linked_components, linked_assets, attrs, risks} <- @threats do
+    Enum.reduce(@threats, %{}, fn {linked_components, linked_assets, attrs, risks}, mitigations ->
       attrs =
         Map.merge(attrs, %{
           component_ids: Enum.map(linked_components, &components[&1]),
@@ -372,19 +378,38 @@ defmodule ThreatShield.DemoData do
         })
 
       {:ok, threat} = Threats.create_threat(owner, organisation, attrs, auto_key: true)
-      create_risks(owner, threat, risks, members)
-    end
+      create_risks(owner, organisation, threat, risks, members, mitigations)
+    end)
   end
 
-  defp create_risks(owner, threat, risks, members) do
-    for {attrs, mitigations} <- risks do
-      {owner_role, attrs} = Map.pop(attrs, :owner)
-      attrs = Map.put(attrs, :owner_member_id, if(owner_role, do: members[owner_role].id))
-      {:ok, risk} = Risks.create_risk(owner, threat.id, attrs, auto_key: true)
+  # Returns the mitigations by name, so that a later risk can link an existing one with
+  # `{:link, name}`.
+  defp create_risks(owner, organisation, threat, risks, members, mitigations_by_name) do
+    Enum.reduce(risks, mitigations_by_name, fn {attrs, mitigations}, by_name ->
+      {:ok, risk} =
+        Risks.create_risk(owner, threat.id, with_owner(attrs, members), auto_key: true)
 
-      for attrs <- mitigations do
-        {:ok, _} = Mitigations.create_mitigation(owner, risk, attrs, auto_key: true)
-      end
-    end
+      Enum.reduce(mitigations, by_name, fn
+        {:link, name}, by_name ->
+          %Mitigation{} = mitigation = by_name[name]
+          ids = [risk.id | Enum.map(mitigation.risks, & &1.id)]
+          {:ok, mitigation} = Mitigations.update_mitigation(owner, mitigation, %{risk_ids: ids})
+          Map.put(by_name, name, mitigation)
+
+        attrs, by_name ->
+          attrs = attrs |> with_owner(members) |> Map.put(:risk_ids, [risk.id])
+
+          {:ok, mitigation} =
+            Mitigations.create_mitigation(owner, organisation, attrs, auto_key: true)
+
+          Map.put(by_name, attrs.name, mitigation)
+      end)
+    end)
+  end
+
+  # Replaces `owner: role` with the id of the membership.
+  defp with_owner(attrs, members) do
+    {role, attrs} = Map.pop(attrs, :owner)
+    Map.put(attrs, :owner_member_id, if(role, do: members[role].id))
   end
 end

@@ -225,7 +225,7 @@ defmodule ThreatShieldWeb.McpTest do
             {"asset", "component_ids", "component_id", "component"},
             {"threat", "asset_ids", "asset_id", "asset"},
             {"risk", "threat_id", "threat_id", "threat"},
-            {"mitigation", "risk_id", "risk_id", "risk"}
+            {"mitigation", "risk_ids", "risk_id", "risk"}
           ],
           reduce: %{} do
         ids ->

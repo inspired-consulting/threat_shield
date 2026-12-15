@@ -269,6 +269,43 @@ defmodule ThreatShieldWeb.EntityFormLiveTest do
     assert html =~ "review overdue"
   end
 
+  test "links a mitigation with several risks, and lists it in the organisation",
+       %{conn: conn, user: user, threat: threat, risk: risk, org_path: org_path} do
+    other_risk = RisksFixtures.risk_fixture(user, threat.id, %{name: "Outage"})
+
+    # created on the tab of the organisation, without a risk
+    {:ok, view, _html} = live(conn, org_path)
+    switch_tab(view, "mitigations")
+    view |> element(~s(#mitigations [phx-click="open-create-dialog"])) |> render_click()
+
+    view
+    |> form("#mitigation-form", mitigation: %{name: "Backup", description: "Daily copy"})
+    |> render_submit()
+
+    assert render(view) =~ "Backup"
+    assert render(view) =~ "not linked"
+    mitigation = Repo.get_by!(Mitigation, name: "Backup")
+
+    {:ok, view, _html} = live(conn, "#{org_path}/mitigations/#{mitigation.id}/edit")
+
+    view
+    |> form("#mitigation-form",
+      mitigation: %{risk_ids: ["", risk.id, other_risk.id], due_date: "2020-01-31"}
+    )
+    |> render_submit()
+
+    {:ok, _view, html} = live(conn, "#{org_path}/mitigations/#{mitigation.id}")
+    assert html =~ ~s(href="#{org_path}/threats/#{threat.id}/risks/#{risk.id}")
+    assert html =~ ~s(href="#{org_path}/threats/#{threat.id}/risks/#{other_risk.id}")
+    assert html =~ "overdue"
+
+    # Both risks list it.
+    for r <- [risk, other_risk] do
+      {:ok, _view, html} = live(conn, "#{org_path}/threats/#{threat.id}/risks/#{r.id}")
+      assert html =~ "Backup"
+    end
+  end
+
   test "creates a threat from the threats list",
        %{conn: conn, organisation: organisation, org_path: org_path} do
     {:ok, view, _html} = live(conn, org_path)
@@ -365,7 +402,8 @@ defmodule ThreatShieldWeb.EntityFormLiveTest do
   test "creates a mitigation for a risk and shows validation errors",
        %{conn: conn, threat: threat, risk: risk, org_path: org_path} do
     risk_path = org_path <> "/threats/#{threat.id}/risks/#{risk.id}"
-    {:ok, view, _html} = live(conn, risk_path <> "/mitigations/new")
+    {:ok, view, _html} = live(conn, risk_path)
+    view |> element(~s(#mitigations [phx-click="open-create-dialog"])) |> render_click()
 
     html =
       view
@@ -385,6 +423,7 @@ defmodule ThreatShieldWeb.EntityFormLiveTest do
     assert render(view) =~ "Encryption"
 
     assert %Mitigation{} = mitigation = Repo.get_by!(Mitigation, name: "Encryption")
-    assert mitigation.risk_id == risk.id
+    assert [%{id: risk_id}] = Repo.preload(mitigation, :risks).risks
+    assert risk_id == risk.id
   end
 end

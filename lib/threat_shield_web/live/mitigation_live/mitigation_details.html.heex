@@ -15,9 +15,7 @@
     <.link
       :if={may?(@membership, :edit_mitigation)}
       class="inline-block px-4 py-2 border font-semibold border-gray-400 rounded-md h-10 hover:bg-primary-100 hover:border-gray-800"
-      patch={
-        get_path_prefix(assigns) <> "/threats/#{@threat.id}/risks/#{@risk.id}/mitigations/#{@mitigation.id}/edit"
-      }
+      patch={@origin <> "/edit"}
       phx-click={JS.push_focus()}
     >
       {dgettext("common", "Edit")}
@@ -32,10 +30,41 @@
 
   <:attribute>
     <div>
-      <.label>{dgettext("mitigations", "Is implemented")}</.label>
-      <p class="pt-1 px-1">
-        <.boolean_status_icon value={@mitigation.is_implemented} />
+      <.label>{dgettext("mitigations", "Reduces the risks")}</.label>
+      <p :if={@mitigation.risks == []} class="text-gray-500">
+        {dgettext("common", "not linked")}
       </p>
+      <ul :if={@mitigation.risks != []}>
+        <li :for={risk <- Enum.sort_by(@mitigation.risks, & &1.name)}>
+          <.link navigate={link_to(risk, @organisation)} class="underline">
+            <.entity_key entity={risk} /> {risk.name}
+          </.link>
+          <span class="text-gray-500 text-xs">({risk.threat.name})</span>
+        </li>
+      </ul>
+    </div>
+    <div>
+      <.label>{dgettext("mitigations", "Due date")}</.label>
+      <p>
+        {@mitigation.due_date || "-"}
+        <span
+          :if={Mitigation.overdue?(@mitigation, Date.utc_today())}
+          class="text-red-700 font-semibold"
+        >
+          {dgettext("mitigations", "overdue")}
+        </span>
+      </p>
+    </div>
+    <div>
+      <.label>{dgettext("mitigations", "Owner")}</.label>
+      <p :if={Owner.label(@mitigation)}>{Owner.label(@mitigation)}</p>
+      <p :if={!Owner.label(@mitigation)} class="text-gray-500">
+        {dgettext("mitigations", "no owner")}
+      </p>
+    </div>
+    <div>
+      <.label>{dgettext("mitigations", "Issue link")}</.label>
+      <p>{@mitigation.issue_link}</p>
     </div>
     <div>
       <.label>{dgettext("mitigations", "Implementation note")}</.label>
@@ -66,12 +95,7 @@
   :if={@live_action == :edit_mitigation}
   id="mitigation-modal"
   show
-  on_cancel={
-    JS.patch(
-      get_path_prefix(assigns) <>
-        "/threats/#{@threat.id}/risks/#{@risk.id}/mitigations/#{@mitigation.id}"
-    )
-  }
+  on_cancel={JS.patch(@origin)}
 >
   <.live_component
     module={ThreatShieldWeb.MitigationLive.MitigationForm}
@@ -79,9 +103,7 @@
     title={@page_title}
     action={@live_action}
     mitigation={@mitigation}
-    current_user={@current_user}
-    patch={
-      get_path_prefix(assigns) <> "/threats/#{@threat.id}/risks/#{@risk.id}/mitigations/#{@mitigation.id}"
-    }
+    scope={@scope}
+    patch={@origin}
   />
 </.modal>

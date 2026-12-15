@@ -27,7 +27,7 @@ defmodule ThreatShield.KeysTest do
     {:ok, asset} = Assets.create_asset(user, organisation, attrs, opts)
     {:ok, threat} = Threats.create_threat(user, organisation, attrs, opts)
     {:ok, risk} = Risks.create_risk(user, threat.id, attrs, opts)
-    {:ok, mitigation} = Mitigations.create_mitigation(user, risk, attrs, opts)
+    {:ok, mitigation} = Mitigations.create_mitigation(user, organisation, attrs, opts)
     [component, Repo.preload(asset, :organisation), threat, risk, mitigation]
   end
 

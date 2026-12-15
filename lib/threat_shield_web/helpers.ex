@@ -9,6 +9,7 @@ defmodule ThreatShieldWeb.Helpers do
   alias ThreatShieldWeb.Endpoint
 
   alias ThreatShield.Risks.Risk
+  alias ThreatShield.Mitigations.Mitigation
   alias ThreatShield.Threats.Threat
   alias ThreatShield.Components.Component
   alias ThreatShield.Assets.Asset
@@ -75,7 +76,6 @@ defmodule ThreatShieldWeb.Helpers do
     |> String.replace(~r/(?<=\d)(?=(\d{3})+$)/, ".")
   end
 
-  @spec format_monetary_amount(nil | number(), any()) :: nonempty_binary()
   @doc """
   A number with up to two decimals, for example 0.25 or 12.
   """
@@ -90,6 +90,7 @@ defmodule ThreatShieldWeb.Helpers do
       else: Float.to_string(rounded)
   end
 
+  @spec format_monetary_amount(nil | number(), any()) :: nonempty_binary()
   def format_monetary_amount(number, currency \\ "EUR")
   def format_monetary_amount(nil, _currency), do: "-"
 
@@ -109,6 +110,10 @@ defmodule ThreatShieldWeb.Helpers do
 
   def link_to(%Threat{id: threat_id, organisation_id: org_id}) do
     ~p"/organisations/#{org_id}/threats/#{threat_id}"
+  end
+
+  def link_to(%Mitigation{id: id, organisation_id: org_id}) do
+    ~p"/organisations/#{org_id}/mitigations/#{id}"
   end
 
   def link_to(%Asset{id: asset_id, organisation_id: org_id}) do

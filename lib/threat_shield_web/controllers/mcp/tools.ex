@@ -89,7 +89,7 @@ defmodule ThreatShieldWeb.Mcp.Tools do
       description:
         "Lists components (systems), assets, threats, risks, or mitigations of the organisation, " <>
           "page by page. A threat can be linked to several components and assets, an asset to " <>
-          "several components. A risk belongs to a threat, and a mitigation belongs to a risk.",
+          "several components. A risk belongs to a threat. A mitigation can reduce several risks.",
       inputSchema: %{
         type: "object",
         properties:

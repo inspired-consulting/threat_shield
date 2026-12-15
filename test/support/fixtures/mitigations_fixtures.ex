@@ -5,7 +5,7 @@ defmodule ThreatShield.MitigationsFixtures do
   """
 
   @doc """
-  Generate a mitigation.
+  Generate a mitigation in the organisation of the risk, linked to the risk.
   """
   def mitigation_fixture(user, risk, attrs \\ %{}) do
     attrs =
@@ -13,10 +13,11 @@ defmodule ThreatShield.MitigationsFixtures do
       |> Enum.into(%{
         name: "some name",
         description: "some description",
-        is_implemented: true
+        risk_ids: [risk.id]
       })
 
-    {:ok, mitigation} = ThreatShield.Mitigations.create_mitigation(user, risk, attrs)
+    organisation = %ThreatShield.Accounts.Organisation{id: risk.organisation_id}
+    {:ok, mitigation} = ThreatShield.Mitigations.create_mitigation(user, organisation, attrs)
 
     mitigation
   end

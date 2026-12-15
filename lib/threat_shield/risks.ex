@@ -36,6 +36,19 @@ defmodule ThreatShield.Risks do
   end
 
   @doc """
+  The risks of the organisation as options for a form: `{"R-01 Name (threat)", id}`.
+  """
+  def list_risk_options(%User{} = user, org_id) do
+    user
+    |> get_all_risks(org_id)
+    |> Enum.map(fn %Risk{} = risk ->
+      key = if risk.key, do: risk.key <> " ", else: ""
+      {"#{key}#{risk.name} (#{risk.threat.name})", risk.id}
+    end)
+    |> Enum.sort_by(fn {label, _id} -> String.downcase(label) end)
+  end
+
+  @doc """
   Returns one page of the risks of the organisation of the scope. `filters` is a keyword
   list of fields and values.
   """

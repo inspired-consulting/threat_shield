@@ -1,7 +1,16 @@
 # Data model
 
-This document grows with the steps of the [plan](../plans/data-model.md). So far it describes
-the component tree, the links, assets, risks, and keys.
+The model of the threat model of an organisation: the component tree, the links, assets, risks,
+mitigations, and keys.
+
+```
+Organisation
+  ├─ Component ── parent: Component (without a parent: a system)
+  ├─ Asset ────── stored or processed in many components
+  ├─ Threat ───── affects many components and assets
+  │    └─ Risk ── belongs to one threat
+  └─ Mitigation ─ reduces many risks
+```
 
 ## Components
 
@@ -34,23 +43,25 @@ the component tree, the links, assets, risks, and keys.
 
 ## Links
 
-Threats, assets, and components are linked many-to-many, see
+Threats, assets, components, mitigations, and risks are linked many-to-many, see
 [ADR 0005](../adr/0005-many-to-many-links.md):
 
-| Entity | Linked to                                                  | Table               |
-|--------|------------------------------------------------------------|---------------------|
-| Threat | any number of components and assets                        | `threat_components`, `threat_assets` |
-| Asset  | any number of components, where it is stored or processed  | `asset_components`  |
+| Entity     | Linked to                                                  | Table               |
+|------------|------------------------------------------------------------|---------------------|
+| Threat     | any number of components and assets                        | `threat_components`, `threat_assets` |
+| Asset      | any number of components, where it is stored or processed  | `asset_components`  |
+| Mitigation | any number of risks that it reduces                        | `mitigation_risks`  |
 
 - All entities belong to the organisation. Links connect only entities of the same organisation.
   `ThreatShield.Links` checks this.
-- The forms "Edit" of threats and assets select the links. An empty selection removes all links.
-  The API and the MCP tools take lists of ids (`component_ids`, `asset_ids`); a list replaces
-  the links, a missing list keeps them.
-- Deleting a component or an asset removes only its links. Entities without a link stay in the
+- The forms "Edit" of threats, assets, and mitigations select the links. An empty selection
+  removes all links. The API and the MCP tools take lists of ids (`component_ids`, `asset_ids`,
+  `risk_ids`); a list replaces the links, a missing list keeps them.
+- Deleting a component, an asset, or a risk removes only its links. Entities without a link stay in the
   lists of the organisation, marked as "not linked".
-- The pages and paths of threats and assets do not depend on a component, for example
-  `/organisations/1/threats/7`. Their detail pages list the linked entities.
+- The pages and paths of threats, assets, and mitigations do not depend on a component or a
+  risk, for example `/organisations/1/mitigations/7`. Their detail pages list the linked
+  entities.
 - The page of a component lists the threats and assets of the component and of its parts, and
   the threats of the assets in it. A column names the source: "this component", a part, or an
   asset.
@@ -121,6 +132,25 @@ A risk belongs to one threat and applies to everything that its threat is linked
   and `estimated_cost` were renamed to `events_per_year` and `cost_per_event`. The status
   "mitigated" became "closed" with the treatment "reduce", "accepted" became "closed" with
   "accept".
+
+## Mitigations
+
+A mitigation is a measure of the organisation that reduces one or more risks, for example a
+backup that reduces the risks of ransomware and of a broken disk.
+
+- Fields besides name and description: status, due date, owner (as for assets), issue link, and
+  the notes and dates of implementation and verification.
+- **Status:** open, in progress, implemented, verified, failed, deferred, obsolete. The field
+  `is_implemented` was removed; "implemented" and "verified" say it.
+- **Overdue:** the due date has passed and the status is open, in progress, or failed. The list
+  and the detail page show it.
+- The tab "Mitigations" of the organisation lists all mitigations, also those without a risk. The
+  page of a risk lists the mitigations that are linked to it. A mitigation that is created or
+  suggested by the AI on the page of a risk is linked to it.
+- The API and the MCP tools filter mitigations by `risk_id` (linked), `status`, and
+  `owner_member_id`.
+- Migration: each mitigation kept the link to its old risk. A rollback keeps only the link with the
+  lowest risk id and deletes mitigations without a risk.
 
 ## Keys
 

@@ -2,8 +2,12 @@ defmodule ThreatShieldWeb.MitigationLive.MitigationForm do
   use ThreatShieldWeb, :live_component
 
   import ThreatShieldWeb.FormHelpers
+  import ThreatShieldWeb.TsComponents
 
   alias ThreatShield.Mitigations
+  alias ThreatShield.Owner
+  alias ThreatShield.Risks
+  alias ThreatShield.Scope
   alias ThreatShieldWeb.Labels
 
   @impl true
@@ -31,16 +35,40 @@ defmodule ThreatShieldWeb.MitigationLive.MitigationForm do
         <.input field={@form[:name]} type="text" label={dgettext("mitigations", "Name")} />
         <.input
           field={@form[:description]}
-          type="text"
+          type="textarea"
           label={dgettext("mitigations", "Description")}
         />
-        <.input field={@form[:issue_link]} type="text" label={dgettext("mitigations", "Issue link")} />
-        <.input
-          field={@form[:status]}
-          type="select"
-          label={dgettext("mitigations", "Status")}
-          options={status_options()}
+        <.link_select
+          field={@form[:risk_ids]}
+          linked={@mitigation.risks}
+          label={dgettext("mitigations", "Reduces the risks")}
+          options={@risk_options}
         />
+        <div class="lg:grid grid-cols-2 gap-4">
+          <.input
+            field={@form[:status]}
+            type="select"
+            label={dgettext("mitigations", "Status")}
+            options={status_options()}
+          />
+          <.input field={@form[:due_date]} type="date" label={dgettext("mitigations", "Due date")} />
+        </div>
+        <div class="lg:grid grid-cols-2 gap-4">
+          <.input
+            field={@form[:owner_member_id]}
+            type="select"
+            label={dgettext("mitigations", "Owner (member)")}
+            prompt={dgettext("mitigations", "no member")}
+            options={@owner_options}
+          />
+          <.input
+            field={@form[:owner_text]}
+            type="text"
+            label={dgettext("mitigations", "Owner (role or name)")}
+          />
+        </div>
+        <.input field={@form[:issue_link]} type="text" label={dgettext("mitigations", "Issue link")} />
+        <hr />
         <.input
           field={@form[:implementation_notes]}
           type="text"
@@ -79,17 +107,13 @@ defmodule ThreatShieldWeb.MitigationLive.MitigationForm do
 
   @impl true
   def update(%{mitigation: mitigation} = assigns, socket) do
-    # a new mitigation has no organisation yet, but its risk has one
-    organisation_id = mitigation.organisation_id || assigns.risk.organisation_id
+    %Scope{user: user, organisation: organisation} = assigns.scope
 
     socket
     |> assign(assigns)
-    |> assign_form_with_key(
-      assigns.current_user,
-      organisation_id,
-      mitigation,
-      &Mitigations.change_mitigation/2
-    )
+    |> assign(risk_options: Risks.list_risk_options(user, organisation.id))
+    |> assign(owner_options: Owner.options(user, organisation.id))
+    |> assign_form_with_key(user, organisation.id, mitigation, &Mitigations.change_mitigation/2)
     |> ok()
   end
 
@@ -113,7 +137,7 @@ defmodule ThreatShieldWeb.MitigationLive.MitigationForm do
   end
 
   defp save_mitigation(socket, :edit_mitigation, mitigation_params) do
-    user = socket.assigns.current_user
+    %Scope{user: user} = socket.assigns.scope
 
     result = Mitigations.update_mitigation(user, socket.assigns.mitigation, mitigation_params)
 
@@ -123,12 +147,18 @@ defmodule ThreatShieldWeb.MitigationLive.MitigationForm do
   end
 
   defp save_mitigation(socket, :new_mitigation, mitigation_params) do
-    %{current_user: user, risk: risk} = socket.assigns
+    %Scope{user: user, organisation: organisation} = socket.assigns.scope
 
-    result = Mitigations.create_mitigation(user, risk, mitigation_params)
+    result = Mitigations.create_mitigation(user, organisation, mitigation_params)
+    socket = handle_save_result(socket, result, __MODULE__, "Mitigation created successfully")
 
-    socket
-    |> handle_save_result(result, __MODULE__, "Mitigation created successfully")
-    |> noreply()
+    with {:ok, mitigation} <- result do
+      send_update(self(), ThreatShieldWeb.MitigationLive.MitigationsList,
+        id: socket.assigns.parent_id,
+        added_mitigation: mitigation
+      )
+    end
+
+    noreply(socket)
   end
 end

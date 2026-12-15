@@ -191,17 +191,13 @@ defmodule ThreatShieldWeb.Router do
            RiskLive.RiskDetails,
            :edit_risk
 
-      live "/organisations/:org_id/threats/:threat_id/risks/:risk_id/mitigations/new",
-           RiskLive.RiskDetails,
-           :new_mitigation
-
       # Mitigations
 
-      live "/organisations/:org_id/threats/:threat_id/risks/:risk_id/mitigations/:mitigation_id",
+      live "/organisations/:org_id/mitigations/:mitigation_id",
            MitigationLive.MitigationDetails,
            :show
 
-      live "/organisations/:org_id/threats/:threat_id/risks/:risk_id/mitigations/:mitigation_id/edit",
+      live "/organisations/:org_id/mitigations/:mitigation_id/edit",
            MitigationLive.MitigationDetails,
            :edit_mitigation
     end

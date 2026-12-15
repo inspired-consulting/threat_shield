@@ -56,8 +56,9 @@ installed (`asdf install`). Run `mix deps.get` when `mix.lock` has changed.
 ```
 Organisation ──< Component ──(parent)── Component
       ├───< Asset >──< Component            (many-to-many links)
-      └───< Threat >──< Component, Asset    (many-to-many links)
-              └──< Risk ──< Mitigation
+      ├───< Threat >──< Component, Asset    (many-to-many links)
+      │       └──< Risk
+      └───< Mitigation >──< Risk            (many-to-many links)
 ```
 
 Components form a tree (`parent_id`). A **system** is a component without a parent. The pages say
@@ -106,7 +107,8 @@ schema — security is in the query, not just the UI.
 - **Do not cast foreign keys from parameters** (`organisation_id`, `risk_id`, …). Load the
   parent with `for_user/3` and set it with `put_assoc`.
 - **Check references against the organisation.** When an entity points to another one
-  (a threat to components or assets), verify that both belong to the same organisation;
+  (a threat to components or assets, a mitigation to risks), verify that both belong to the
+  same organisation;
   `ThreatShield.Links` does it for the many-to-many links, `ThreatShield.Owner` for owners.
 - **Organisation rights go through `Rights`, never through `RBAC`.** `RBAC` returns false
   for every organisation right.
@@ -130,8 +132,9 @@ schema — security is in the query, not just the UI.
     (`request/3`, `handle_result/2`, `selected/2`).
   - `delete_menu_item/1` and `edit_menu_item/1` in `ts_components.ex` — the entries of the
     context menu on detail pages.
-- `lib/threat_shield_web/router.ex` — routes are deeply nested by the domain hierarchy
-  (`/organisations/:org_id/components/:component_id/threats/:threat_id/risks/:risk_id/...`).
+- `lib/threat_shield_web/router.ex` — routes start with the organisation, for example
+  `/organisations/:org_id/threats/:threat_id/risks/:risk_id` or
+  `/organisations/:org_id/mitigations/:mitigation_id`.
   Auth via `live_session` blocks: `redirect_if_user_is_authenticated`,
   `require_authenticated_user`, `platform_admin`, `current_user`.
 - `lib/threat_shield_web/user_auth.ex` — session auth + LiveView `on_mount` hooks.
