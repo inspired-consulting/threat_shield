@@ -104,6 +104,59 @@ defmodule ThreatShieldWeb.EntityFormLiveTest do
     assert html =~ "is already used"
   end
 
+  test "creates a part of a system, shows the path, and moves it",
+       %{conn: conn, component: shop, org_path: org_path} do
+    shop_path = "#{org_path}/components/#{shop.id}"
+    {:ok, view, _html} = live(conn, shop_path)
+    switch_tab(view, "components")
+    assert render(view) =~ "This component has no parts."
+    view |> element(~s([phx-click="open-create-component-modal"])) |> render_click()
+
+    # The attributes are only for software.
+    assert has_element?(view, ~s(#component-form input[name="Database"]))
+    html = view |> form("#component-form", component: %{kind: "hardware"}) |> render_change()
+    refute has_element?(view, ~s(#component-form input[name="Database"]))
+    assert html =~ "client device"
+    view |> form("#component-form", component: %{kind: "software"}) |> render_change()
+
+    view
+    |> form("#component-form",
+      component: %{
+        name: "Payment",
+        description: "Payments",
+        kind: "software",
+        stereotype: "service"
+      }
+    )
+    |> render_submit()
+
+    assert %Component{kind: :software, stereotype: :service} =
+             payment = Repo.get_by!(Component, name: "Payment")
+
+    assert payment.parent_id == shop.id
+    assert render(view) =~ "Payment"
+
+    # the breadcrumbs show the system
+    {:ok, view, html} = live(conn, "#{org_path}/components/#{payment.id}")
+    assert has_element?(view, ~s(nav[aria-label="breadcrumb"] a[href="#{shop_path}"]), "Web shop")
+    assert html =~ "software, service"
+
+    # The organisation lists only the systems.
+    {:ok, _view, html} = live(conn, org_path)
+    assert html =~ "Web shop"
+    refute html =~ "Payments"
+
+    # A component cannot be moved below itself.
+    {:ok, view, _html} = live(conn, "#{shop_path}/edit")
+    refute has_element?(view, ~s(#component-form option[value="#{payment.id}"]))
+    refute has_element?(view, ~s(#component-form option[value="#{shop.id}"]))
+
+    {:ok, view, _html} = live(conn, "#{org_path}/components/#{payment.id}/edit")
+    assert has_element?(view, ~s(#component-form option[value="#{shop.id}"][selected]))
+    view |> form("#component-form", component: %{parent_id: ""}) |> render_submit()
+    assert Repo.reload!(payment).parent_id == nil
+  end
+
   test "creates an asset from the assets list",
        %{conn: conn, organisation: organisation, org_path: org_path} do
     {:ok, view, _html} = live(conn, org_path)
@@ -174,7 +227,7 @@ defmodule ThreatShieldWeb.EntityFormLiveTest do
       |> form("#component-form", component: %{name: "Web shop", description: "Another one"})
       |> render_submit()
 
-    assert html =~ "is already used by another system of this organisation"
+    assert html =~ "is already used at this place of the tree"
     assert Repo.aggregate(Component, :count) == 1
 
     {:ok, view, _html} = live(conn, org_path)

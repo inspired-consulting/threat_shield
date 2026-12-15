@@ -154,7 +154,10 @@ defmodule ThreatShield.AITest do
     {system_prompt, user_prompt} = prompts()
 
     assert system_prompt =~ ~s(You are a threat modelling assistant at "ACME".)
-    assert system_prompt =~ ~s(The name of the system is "Web shop".)
+
+    assert system_prompt =~
+             ~s(The name of the component is "Web shop". It is a software component. It is a system.)
+
     assert user_prompt =~ ~s({"assets": [{"name": _, "description": _}, _ ]})
     assert user_prompt =~ "I already know about the following assets:\n\nCustomer data"
 
@@ -175,9 +178,9 @@ defmodule ThreatShield.AITest do
 
     {_system_prompt, user_prompt} = prompts()
 
-    assert user_prompt =~ "Assets are valuable resources or data for a particular system"
+    assert user_prompt =~ "Assets are valuable resources or data for a particular component"
     assert user_prompt =~ "Customer data"
-    assert user_prompt =~ ~s(The assets should be specific to the system "Web shop".)
+    assert user_prompt =~ ~s(The assets should be specific to the software component "Web shop".)
   end
 
   test "suggest_threats/1 for an organisation, a component, and an asset",
@@ -198,7 +201,7 @@ defmodule ThreatShield.AITest do
              AI.suggest_threats(Scope.for(user, organisation, component: component))
 
     {_system_prompt, user_prompt} = prompts()
-    assert user_prompt =~ "The threats should be specific to the system 'Web shop'"
+    assert user_prompt =~ ~s(The threats should be specific to the software component "Web shop".)
 
     assert [%Threat{}, %Threat{}] =
              AI.suggest_threats(Scope.for(user, organisation, asset: asset))
@@ -210,7 +213,7 @@ defmodule ThreatShield.AITest do
              AI.suggest_threats(Scope.for(user, organisation, component: component, asset: asset))
 
     {_system_prompt, user_prompt} = prompts()
-    assert user_prompt =~ "'Web shop'  and the asset 'Customer data'"
+    assert user_prompt =~ ~s(component "Web shop" and the asset 'Customer data'.)
   end
 
   test "suggest_risks_for_threat/2", %{user: user, organisation: organisation, threat: threat} do
@@ -245,6 +248,7 @@ defmodule ThreatShield.AITest do
     assert user_prompt =~
              ~s(exclusively to the risk "Fine by the authority" and the threat "Data theft".)
 
-    assert user_prompt =~ ~s(The only relvant system in this context is "Web shop".)
+    assert user_prompt =~
+             ~r/The only relevant component in this context is the (software )?component "Web shop"/
   end
 end

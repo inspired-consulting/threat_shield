@@ -277,6 +277,31 @@ defmodule ThreatShieldWeb.McpTest do
       assert text =~ "cannot be changed"
     end
 
+    test "build the component tree", %{secret: secret} do
+      assert {:ok, %{"id" => system}} =
+               call(secret, "create_component", %{name: "Shop", description: "D"})
+
+      arguments = %{
+        name: "Server",
+        description: "D",
+        parent_id: system,
+        kind: "hardware",
+        stereotype: "server"
+      }
+
+      assert {:ok, %{"id" => part, "parent_id" => ^system}} =
+               call(secret, "create_component", arguments)
+
+      assert {:ok, %{"data" => [%{"id" => ^system}]}} =
+               call(secret, "list_entities", %{kind: "component", system: true})
+
+      assert {:ok, %{"data" => [%{"id" => ^part}]}} =
+               call(secret, "list_entities", %{kind: "component", parent_id: system})
+
+      assert {:error, text} = call(secret, "update_component", %{id: system, parent_id: part})
+      assert text =~ "cannot be the component or one of its parts"
+    end
+
     test "explain wrong arguments", %{secret: secret} do
       for {tool, arguments, expected} <- [
             {"list_entities", %{}, "Missing arguments: kind"},

@@ -19,12 +19,24 @@ defmodule ThreatShieldWeb.ComponentLive.ComponentDetails do
 
     socket
     |> assign(:current_tab, :assets)
-    |> assign(:component, component)
+    |> assign_component(component)
     |> assign(:organisation, organisation)
     |> assign(:membership, Organisation.get_membership(organisation, user))
     |> assign(:attributes, Component.attributes())
     |> assign(:scope, Scope.for_component(user, organisation, component))
     |> ok()
+  end
+
+  defp assign_component(socket, component) do
+    all = component.organisation.components
+
+    socket
+    |> assign(:component, component)
+    |> assign(:component_path, Component.path(component, all))
+    |> assign(
+      :components,
+      Components.list_components(socket.assigns.current_user, component.organisation)
+    )
   end
 
   @impl true
@@ -49,16 +61,19 @@ defmodule ThreatShieldWeb.ComponentLive.ComponentDetails do
 
   @impl true
   def handle_info(
-        {ThreatShieldWeb.ComponentLive.ComponentForm, {:saved, component}},
+        {ThreatShieldWeb.ComponentLive.ComponentForm, {:saved, _component}},
         socket
       ) do
     user = socket.assigns.current_user
-    component = Components.get_component!(user, component.id)
+    # It is this component, or a new part of it.
+    component = Components.get_component!(user, socket.assigns.component.id)
+    organisation = Organisations.get_organisation!(user, component.organisation_id)
 
     {:noreply,
      socket
-     |> assign(component: component)
-     |> assign(organisation: component.organisation)
+     |> assign_component(component)
+     |> assign(organisation: organisation)
+     |> assign(scope: Scope.for_component(user, organisation, component))
      |> assign(page_title: "Show System")}
   end
 
@@ -86,10 +101,14 @@ defmodule ThreatShieldWeb.ComponentLive.ComponentDetails do
 
     {1, [_component | _]} = Components.delete_component_by_id!(current_user, id)
 
-    {:noreply,
-     push_navigate(socket,
-       to: "/organisations/#{socket.assigns.organisation.id}"
-     )}
+    # back to the component above, if there is one
+    to =
+      case socket.assigns.component_path do
+        [] -> link_to(socket.assigns.organisation)
+        path -> link_to(List.last(path))
+      end
+
+    {:noreply, push_navigate(socket, to: to)}
   end
 
   @impl true

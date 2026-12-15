@@ -26,7 +26,7 @@ defmodule ThreatShield.DemoDataTest do
       assert Repo.get_by!(Membership, user_id: user.id).role == role
 
       organisation = Organisations.get_organisation!(user, organisation.id)
-      assert length(organisation.components) == 2
+      assert length(organisation.components) == 7
       assert length(organisation.assets) == 4
       assert length(organisation.threats) == 5
     end

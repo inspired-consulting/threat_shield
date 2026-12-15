@@ -22,11 +22,11 @@ defmodule ThreatShieldWeb.Api.Entities do
   def kinds(), do: @kinds
 
   @doc """
-  The allowed filters of `list/3`: the name, and `:id`, `:key`, or the list of allowed values.
+  The allowed filters of `list/3`: the name, and `:id`, `:key`, `:boolean`, or the list of allowed values.
   """
   def filters(kind), do: [{:key, :key} | special_filters(kind)]
 
-  defp special_filters(:component), do: []
+  defp special_filters(:component), do: [parent_id: :id, system: :boolean]
   defp special_filters(:asset), do: [component_id: :id]
   defp special_filters(:threat), do: [component_id: :id, asset_id: :id]
   defp special_filters(:risk), do: [threat_id: :id, status: Ecto.Enum.values(Risk, :status)]
@@ -84,8 +84,10 @@ defmodule ThreatShieldWeb.Api.Entities do
     with :ok <- check_right(scope, right(:create, kind)), do: do_create(kind, scope, params)
   end
 
-  defp do_create(:component, scope, params),
-    do: Components.create_component(scope.user, scope.organisation, params)
+  defp do_create(:component, scope, params) do
+    with :ok <- check_references(:component, scope, params),
+         do: Components.create_component(scope.user, scope.organisation, params)
+  end
 
   defp do_create(:asset, scope, params) do
     with :ok <- check_references(:asset, scope, params),
@@ -130,6 +132,11 @@ defmodule ThreatShieldWeb.Api.Entities do
          {:ok, _} <- check_asset(kind, scope, params) do
       :ok
     end
+  end
+
+  defp check_references(:component, scope, params) do
+    with {:ok, _} <- fetch_reference(scope, params, "parent_id", &Components.fetch_component/2),
+         do: :ok
   end
 
   # The parent of the other kinds cannot be changed.

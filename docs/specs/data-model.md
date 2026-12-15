@@ -1,19 +1,38 @@
 # Data model
 
 This document grows with the steps of the [plan](../plans/data-model.md). So far it describes
-components and keys.
+the component tree and keys.
 
 ## Components
 
-- A component is the building block of the threat model. A **system** is a component without a
-  parent, see [ADR 0004](../adr/0004-components-instead-of-systems.md).
-- There are no parents yet, so every component is a system. The pages say "System", and the
-  code, the API, and the MCP tools say "component".
-- A component belongs to one organisation. Its name is unique there.
-- It has a description and attributes, for example "Database". The names of the attributes are
-  defined in `ThreatShield.Components.Component`.
+- A component is the building block of the threat model. Components form a tree of any depth. A
+  **system** is a component without a parent, see
+  [ADR 0004](../adr/0004-components-instead-of-systems.md). The pages say "System" and "Part",
+  the code, the API, and the MCP tools say "component".
+- A component belongs to one organisation. Its parent belongs to the same organisation.
+- Its name is unique below the same parent. Two systems cannot have the same name either.
+- It has a **kind** and an optional **stereotype** that fits the kind:
+
+  | Kind      | Stereotypes                                       |
+  |-----------|---------------------------------------------------|
+  | software  | sub-system, service, module, library              |
+  | hardware  | server, client device, network device, storage    |
+  | appliance | none                                              |
+
+  Kind and stereotype do not restrict the nesting. Existing components became software.
+- Only software has **attributes**, for example "Database". The names are defined in
+  `ThreatShield.Components.Component`. A change to another kind removes them.
+- **Moving:** the form "Edit" and the API change the parent. The parts move along. A component
+  cannot be placed below itself or one of its parts. The moves of an organisation run one after
+  another (a lock on its row), so two moves at the same time cannot create a loop either.
+- **Deleting** a component deletes its parts, with their assets and threats, as ADR 0001
+  describes it for systems.
+- The page of the organisation lists the systems. The page of a component shows its parts as a
+  tree in the tab "Parts", and the breadcrumbs show the path. The lists of components in other
+  forms show the path, for example "Web shop / Payment service".
 - An asset and a threat can belong to one component of the same organisation. The delete rules
   are in [ADR 0001](../adr/0001-delete-rules-for-system-and-asset-references.md).
+- The AI prompts name the kind and the path of a component.
 
 ## Keys
 

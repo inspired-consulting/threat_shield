@@ -373,6 +373,46 @@ defmodule ThreatShieldWeb.ApiTest do
     end
   end
 
+  describe "the component tree" do
+    test "places components below others and filters by it",
+         %{secret: secret, ids: ids, foreign_ids: foreign_ids} do
+      system = ids["components"]
+      body = %{name: "Part", description: "D", parent_id: system, kind: "hardware"}
+      part = json_response(request(secret, :post, "/components", body), 201)["data"]
+      assert %{"parent_id" => ^system, "kind" => "hardware", "stereotype" => nil} = part
+
+      ids_of = fn query ->
+        conn = request(secret, :get, "/components?" <> query)
+        for entity <- json_response(conn, 200)["data"], do: entity["id"]
+      end
+
+      assert ids_of.("system=true") == [system]
+      assert ids_of.("system=false") == [part["id"]]
+      assert ids_of.("parent_id=#{system}") == [part["id"]]
+      assert error(request(secret, :get, "/components?system=yes"), 400)
+
+      # a part from another organisation, and a loop
+      conn = request(secret, :post, "/components", %{body | parent_id: foreign_ids["components"]})
+
+      assert error(conn, 422)["fields"] == %{
+               "parent_id" => ["does not exist in this organisation"]
+             }
+
+      conn = request(secret, :patch, "/components/#{system}", %{parent_id: part["id"]})
+
+      assert error(conn, 422)["fields"] == %{
+               "parent_id" => ["cannot be the component or one of its parts"]
+             }
+
+      conn = request(secret, :patch, "/components/#{part["id"]}", %{stereotype: "library"})
+      assert error(conn, 422)["fields"] == %{"stereotype" => ["does not fit the kind hardware"]}
+
+      # null makes it a system
+      conn = request(secret, :patch, "/components/#{part["id"]}", %{parent_id: nil})
+      assert json_response(conn, 200)["data"]["parent_id"] == nil
+    end
+  end
+
   describe "the documentation page" do
     test "is public and allows scripts and requests only for the own server" do
       conn = get(build_conn(), "/api/docs")

@@ -16,7 +16,7 @@ defmodule ThreatShieldWeb.Api.Params do
   @doc """
   Reads the filters and the page of a list request.
 
-  `filters` defines the allowed filters: `:id`, `:key`, or a list of allowed values (atoms).
+  `filters` defines the allowed filters: `:id`, `:key`, `:boolean`, or a list of allowed values (atoms).
   Returns `{:ok, filters, page, page_size}`. An unknown parameter is an error, because the
   client would get unfiltered data otherwise.
   """
@@ -58,6 +58,9 @@ defmodule ThreatShieldWeb.Api.Params do
   defp parse_filter(value, :id), do: parse_id(value)
   defp parse_filter(value, :key) when is_binary(value), do: {:ok, Keys.normalize(value)}
   defp parse_filter(_value, :key), do: :error
+  defp parse_filter(value, :boolean) when value in [true, "true"], do: {:ok, true}
+  defp parse_filter(value, :boolean) when value in [false, "false"], do: {:ok, false}
+  defp parse_filter(_value, :boolean), do: :error
 
   defp parse_filter(value, allowed) when is_list(allowed) do
     case Enum.find(allowed, &(to_string(&1) == value)) do

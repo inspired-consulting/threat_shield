@@ -86,7 +86,12 @@ defmodule ThreatShield.Accounts.Organisation do
   end
 
   def list_component_options(%__MODULE__{components: components}) do
-    [{"None", nil} | Enum.map(components, fn c -> {c.name, c.id} end)]
+    options =
+      components
+      |> Enum.map(fn c -> {Component.path_name(c, components), c.id} end)
+      |> Enum.sort_by(fn {name, _id} -> String.downcase(name) end)
+
+    [{"None", nil} | options]
   end
 
   def list_asset_options(%__MODULE__{assets: assets}) do
@@ -110,9 +115,9 @@ defmodule ThreatShield.Accounts.Organisation do
          |> Enum.map_join("\n", fn d -> ~s{"#{d.name}: ", "#{d.description}"} end))
 
     component_description =
-      "It has the following systems:\n" <>
+      "It has the following components:\n" <>
         (components
-         |> Enum.map(fn sys -> Component.describe(sys) end)
+         |> Enum.map(fn component -> Component.describe(component, components) end)
          |> Enum.join("\n"))
 
     [name_string, attribute_values, attribute_description, component_description]

@@ -7,6 +7,7 @@
         </span>
         <.entity_key entity={@component} /> {@component.name}
       </.h1>
+      <p class="text-xs text-gray-500">{Component.kind_label(@component)}</p>
       <p class="text-sm leading-6 text-gray-600 font-normal">
         {@component.description}
       </p>
@@ -27,12 +28,20 @@
     </div>
   </div>
   <div class="ts-container w-full">
-    <div class="grid grid-cols-4 gap-2 px-2 py-2 bg-primary-100">
+    <div
+      :if={@component.kind == :software}
+      class="grid grid-cols-4 gap-2 px-2 py-2 bg-primary-100"
+    >
       <.input_attribute attributes={@component.attributes}></.input_attribute>
     </div>
   </div>
 
   <div class="tabs ts-container mt-6 flex gap-x-2">
+    <.tab_button
+      label={dgettext("systems", "Parts")}
+      name={:components}
+      active={@current_tab == :components}
+    />
     <.tab_button
       label={dgettext("common", "Assets")}
       name={:assets}
@@ -47,6 +56,16 @@
 </section>
 
 <section class="ts-container mt-8">
+  <.live_component
+    :if={@current_tab == :components}
+    module={ThreatShieldWeb.ComponentLive.ComponentsList}
+    id={"parts_of_component_#{@component.id}"}
+    components={@components}
+    parent={@component}
+    scope={@scope}
+    origin={link_to(@component)}
+  />
+
   <.live_component
     :if={@current_tab == :assets}
     module={ThreatShieldWeb.AssetLive.AssetsList}

@@ -27,20 +27,33 @@ defmodule ThreatShield.Exporters.ExcelExporter do
   end
 
   def sheet_with_components(components) do
+    part_of = fn component ->
+      component |> Component.path(components) |> Enum.map_join(" / ", & &1.name)
+    end
+
     columns = [
       [title: "Key", width: 15, content: & &1.key],
       [title: "Name", width: 50, content: & &1.name],
+      [title: "Part of", width: 50, content: part_of],
+      [title: "Kind", width: 15, content: &Component.label(&1.kind)],
+      [
+        title: "Stereotype",
+        width: 20,
+        content: &(&1.stereotype && Component.label(&1.stereotype))
+      ],
       [title: "Description", width: 200, content: & &1.description]
     ]
 
-    sheet(columns, components, "Systems")
+    # in the order of the tree
+    rows = for {component, _depth} <- Component.tree(components, nil), do: component
+    sheet(columns, rows, "Components")
   end
 
   def sheet_with_threats(threats) do
     columns = [
       [title: "Key", width: 15, content: & &1.key],
       [title: "Name", width: 50, content: & &1.name],
-      [title: "System", width: 25, content: &component_name/1],
+      [title: "Component", width: 25, content: &component_name/1],
       [title: "Asset", width: 25, content: &asset_name/1],
       [title: "Description", width: 200, content: & &1.description]
     ]
@@ -52,7 +65,7 @@ defmodule ThreatShield.Exporters.ExcelExporter do
     colums = [
       [title: "Key", width: 15, content: & &1.key],
       [title: "Name", width: 50, content: & &1.name],
-      [title: "System", width: 25, content: &component_name/1],
+      [title: "Component", width: 25, content: &component_name/1],
       [title: "Criticality Loss", width: 25, content: & &1.criticality_loss],
       [title: "Criticality Theft", width: 25, content: & &1.criticality_theft],
       [title: "Criticality Publication", width: 25, content: & &1.criticality_publication],

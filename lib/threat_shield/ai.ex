@@ -85,8 +85,8 @@ defmodule ThreatShield.AI do
       %{component: %Component{} = component} ->
         suggest(:assets, component.organisation, component.assets,
           info:
-            "  Assets are valuable resources or data for a particular system, that need to be protected.\n",
-          focus: ~s( The assets should be specific to the system "#{component.name}".)
+            "  Assets are valuable resources or data for a particular component, that need to be protected.\n",
+          focus: " The assets should be specific to #{component_text(component)}."
         )
 
       %{organisation: %Organisation{} = organisation} ->
@@ -100,7 +100,7 @@ defmodule ThreatShield.AI do
       %{asset: %Asset{} = asset, component: %Component{} = component} ->
         suggest(:threats, asset.organisation, asset.threats,
           focus:
-            " The threats should be specific to the system the system '#{component.name}'  and the asset '#{asset.name}'"
+            " The threats should be specific to #{component_text(component)} and the asset '#{asset.name}'."
         )
 
       %{asset: %Asset{} = asset} ->
@@ -110,7 +110,7 @@ defmodule ThreatShield.AI do
 
       %{component: %Component{} = component} ->
         suggest(:threats, component.organisation, component.threats,
-          focus: " The threats should be specific to the system '#{component.name}'"
+          focus: " The threats should be specific to #{component_text(component)}."
         )
 
       %{organisation: %Organisation{} = organisation} ->
@@ -130,7 +130,7 @@ defmodule ThreatShield.AI do
         ""
       else
         """
-        The only relvant system in this context is "#{risk.threat.component.name}".
+        The only relevant component in this context is #{component_text(risk.threat.component)}.
         """
       end
 
@@ -140,6 +140,15 @@ defmodule ThreatShield.AI do
       extra: component_exclusivity
     )
   end
+
+  # The component with its kind and its place in the tree, if the organisation has its
+  # components loaded
+  defp component_text(%Component{organisation: %Organisation{components: all}} = component)
+       when is_list(all) do
+    ~s(the #{Component.kind_label(component)} component "#{Component.path_name(component, all)}")
+  end
+
+  defp component_text(%Component{} = component), do: ~s(the component "#{component.name}")
 
   # Asks for five suggestions of the given kind.
   #
