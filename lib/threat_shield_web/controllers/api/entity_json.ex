@@ -6,6 +6,7 @@ defmodule ThreatShieldWeb.Api.EntityJSON do
 
   alias ThreatShield.Accounts.Organisation
   alias ThreatShield.Assets.Asset
+  alias ThreatShield.Links
   alias ThreatShield.Mitigations.Mitigation
   alias ThreatShield.Page
   alias ThreatShield.Risks.Risk
@@ -21,14 +22,20 @@ defmodule ThreatShieldWeb.Api.EntityJSON do
     do: fields(component, @base ++ ~w(parent_id kind stereotype attributes)a)
 
   def data(%Asset{} = asset) do
-    fields(
-      asset,
+    asset
+    |> fields(
       @base ++
-        ~w(component_id criticality_loss criticality_theft criticality_publication criticality_overall)a
+        ~w(criticality_loss criticality_theft criticality_publication criticality_overall)a
     )
+    |> Map.put(:component_ids, Links.ids(asset.components))
   end
 
-  def data(%Threat{} = threat), do: fields(threat, @base ++ ~w(component_id asset_id)a)
+  def data(%Threat{} = threat) do
+    threat
+    |> fields(@base)
+    |> Map.put(:component_ids, Links.ids(threat.components))
+    |> Map.put(:asset_ids, Links.ids(threat.assets))
+  end
 
   def data(%Risk{} = risk),
     do: fields(risk, @base ++ ~w(threat_id status severity probability estimated_cost)a)

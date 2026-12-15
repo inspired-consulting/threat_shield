@@ -126,12 +126,22 @@ defmodule ThreatShield.AI do
 
   def suggest_mitigations_for_risk(%Scope{} = _scope, %Risk{} = risk) do
     component_exclusivity =
-      if is_nil(risk.threat.component) do
-        ""
-      else
-        """
-        The only relevant component in this context is #{component_text(risk.threat.component)}.
-        """
+      case risk.threat.components do
+        [] ->
+          ""
+
+        components ->
+          all =
+            case risk.threat.organisation do
+              %Organisation{components: all} when is_list(all) -> all
+              _ -> components
+            end
+
+          texts = Enum.map_join(components, ", ", &component_text(&1, all))
+
+          """
+          The relevant components in this context are: #{texts}.
+          """
       end
 
     suggest(:mitigations, risk.threat.organisation, risk.mitigations,
@@ -144,11 +154,14 @@ defmodule ThreatShield.AI do
   # The component with its kind and its place in the tree, if the organisation has its
   # components loaded
   defp component_text(%Component{organisation: %Organisation{components: all}} = component)
-       when is_list(all) do
-    ~s(the #{Component.kind_label(component)} component "#{Component.path_name(component, all)}")
-  end
+       when is_list(all),
+       do: component_text(component, all)
 
   defp component_text(%Component{} = component), do: ~s(the component "#{component.name}")
+
+  defp component_text(%Component{} = component, all),
+    do:
+      ~s(the #{Component.kind_label(component)} component "#{Component.path_name(component, all)}")
 
   # Asks for five suggestions of the given kind.
   #

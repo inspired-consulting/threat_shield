@@ -1,6 +1,6 @@
 # 0001 Delete rules for system and asset references
 
-**Status:** Proposed (2026-10-07)
+**Status:** Superseded by [0005](0005-many-to-many-links.md)
 
 ## Context
 

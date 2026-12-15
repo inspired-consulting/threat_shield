@@ -37,8 +37,11 @@ defmodule ThreatShieldWeb.ApiTest do
     {:ok, component} =
       Components.create_component(user, organisation, %{name: "S", description: "D"})
 
-    asset = asset_fixture(user, organisation, %{component_id: component.id})
-    threat = threat_fixture(user, organisation, %{component_id: component.id, asset_id: asset.id})
+    asset = asset_fixture(user, organisation, %{component_ids: [component.id]})
+
+    threat =
+      threat_fixture(user, organisation, %{component_ids: [component.id], asset_ids: [asset.id]})
+
     risk = risk_fixture(user, threat.id)
     mitigation = mitigation_fixture(user, risk)
 
@@ -244,9 +247,21 @@ defmodule ThreatShieldWeb.ApiTest do
       foreign_ids: foreign_ids
     } do
       for {kind, field, target} <- [
-            {"assets", "component_id", "components"},
-            {"threats", "component_id", "components"},
-            {"threats", "asset_id", "assets"},
+            {"assets", "component_ids", "components"},
+            {"threats", "component_ids", "components"},
+            {"threats", "asset_ids", "assets"}
+          ],
+          id <- [foreign_ids[target], "x", 99_999_999_999_999_999_999, %{}],
+          value <- [[ids[target], id], id] do
+        body = %{"name" => "New", "description" => "Text", field => value}
+        expected = %{field => ["must be ids of this organisation"]}
+
+        assert error(request(secret, :post, "/#{kind}", body), 422)["fields"] == expected
+        conn = request(secret, :patch, "/#{kind}/#{ids[kind]}", %{field => value})
+        assert error(conn, 422)["fields"] == expected
+      end
+
+      for {kind, field, target} <- [
             {"risks", "threat_id", "threats"},
             {"mitigations", "risk_id", "risks"}
           ],
@@ -255,11 +270,6 @@ defmodule ThreatShieldWeb.ApiTest do
         expected = %{field => ["does not exist in this organisation"]}
 
         assert error(request(secret, :post, "/#{kind}", body), 422)["fields"] == expected
-
-        if kind in ["assets", "threats"] do
-          conn = request(secret, :patch, "/#{kind}/#{ids[kind]}", %{field => id})
-          assert error(conn, 422)["fields"] == expected
-        end
       end
 
       assert error(request(secret, :post, "/risks", %{name: "N", description: "T"}), 422)
@@ -278,13 +288,31 @@ defmodule ThreatShieldWeb.ApiTest do
       assert data["severity"] == 2.0
     end
 
-    test "null clears a reference", %{secret: secret, ids: ids} do
-      conn = request(secret, :patch, "/threats/#{ids["threats"]}", %{asset_id: nil})
+    test "a list of links replaces the links",
+         %{secret: secret, ids: ids, user: user, organisation: organisation} do
+      path = "/threats/#{ids["threats"]}"
 
-      assert %{"asset_id" => nil, "component_id" => component_id} =
+      assert %{"asset_ids" => [_], "component_ids" => [_]} =
+               json_response(request(secret, :get, path), 200)["data"]
+
+      conn = request(secret, :patch, path, %{asset_ids: []})
+
+      assert %{"asset_ids" => [], "component_ids" => component_ids} =
                json_response(conn, 200)["data"]
 
-      assert component_id == ids["components"]
+      assert component_ids == [ids["components"]]
+
+      {:ok, other} =
+        Components.create_component(user, organisation, %{name: "O", description: "D"})
+
+      conn =
+        request(secret, :patch, path, %{component_ids: [other.id, ids["components"], other.id]})
+
+      assert json_response(conn, 200)["data"]["component_ids"] ==
+               Enum.sort([other.id, ids["components"]])
+
+      conn = request(secret, :post, "/threats", %{name: "N", description: "D"})
+      assert %{"asset_ids" => [], "component_ids" => []} = json_response(conn, 201)["data"]
     end
 
     test "attributes of a component", %{secret: secret, ids: ids} do

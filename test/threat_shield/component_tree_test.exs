@@ -146,17 +146,17 @@ defmodule ThreatShield.ComponentTreeTest do
     assert attributes == %{}
   end
 
-  test "deleting a component deletes its parts with their assets", context do
+  test "deleting a component deletes its parts, but not their assets", context do
     shop = create!(context, "Shop")
     payment = create!(context, "Payment", shop)
     library = create!(context, "Library", payment)
-    asset = asset_fixture(context.user, context.organisation, %{component_id: library.id})
+    asset = asset_fixture(context.user, context.organisation, %{component_ids: [library.id]})
     other = create!(context, "Other")
 
     assert {1, _} = Components.delete_component_by_id!(context.user, payment.id)
 
     refute Repo.get(Component, library.id)
-    refute Repo.get(Asset, asset.id)
+    assert %Asset{components: []} = Asset |> Repo.get(asset.id) |> Repo.preload(:components)
     assert Repo.get(Component, shop.id)
     assert Repo.get(Component, other.id)
   end

@@ -47,7 +47,7 @@ defmodule ThreatShield.ThreatsTest do
 
     test "creates a threat for the organisation, the component, and the asset of the scope",
          %{user: user, organisation: organisation, component: component, asset: asset} do
-      assert {:ok, %Threat{component_id: nil, asset_id: nil}} =
+      assert {:ok, %Threat{components: [], assets: []}} =
                Threats.add_threat_with_name_and_description(
                  Scope.for(user, organisation),
                  "a name",
@@ -60,8 +60,8 @@ defmodule ThreatShield.ThreatsTest do
                Threats.add_threat_with_name_and_description(scope, "a name", "a description")
 
       assert threat.organisation_id == organisation.id
-      assert threat.component_id == component.id
-      assert threat.asset_id == asset.id
+      assert Enum.map(threat.components, & &1.id) == [component.id]
+      assert Enum.map(threat.assets, & &1.id) == [asset.id]
     end
 
     test "is not allowed for a viewer", %{organisation: organisation} do
@@ -77,6 +77,9 @@ defmodule ThreatShield.ThreatsTest do
       end
     end
   end
+
+  defp linked(threat, assoc),
+    do: Threat |> Repo.get!(threat.id) |> Repo.preload(assoc) |> Map.fetch!(assoc)
 
   describe "references of a threat" do
     @valid_attrs %{name: "some name", description: "some description"}
@@ -103,9 +106,9 @@ defmodule ThreatShield.ThreatsTest do
       asset = AssetsFixtures.asset_fixture(user, organisation)
 
       assert {:ok, %Threat{} = updated} =
-               Threats.update_threat(user, threat, %{asset_id: asset.id})
+               Threats.update_threat(user, threat, %{asset_ids: [asset.id]})
 
-      assert updated.asset_id == asset.id
+      assert Enum.map(updated.assets, & &1.id) == [asset.id]
     end
 
     test "an asset of another organisation is rejected", %{
@@ -117,19 +120,12 @@ defmodule ThreatShield.ThreatsTest do
     } do
       foreign_asset = AssetsFixtures.asset_fixture(other_user, other_organisation)
 
-      assert_raise Ecto.NoResultsError, fn ->
-        Threats.create_threat(
-          user,
-          organisation,
-          Map.put(@valid_attrs, :asset_id, foreign_asset.id)
-        )
-      end
+      attrs = Map.put(@valid_attrs, :asset_ids, [foreign_asset.id])
+      assert {:error, changeset} = Threats.create_threat(user, organisation, attrs)
+      assert errors_on(changeset).asset_ids == ["must be ids of this organisation"]
 
-      assert_raise Ecto.NoResultsError, fn ->
-        Threats.update_threat(user, threat, %{asset_id: foreign_asset.id})
-      end
-
-      assert Repo.get!(Threat, threat.id).asset_id == nil
+      assert {:error, _} = Threats.update_threat(user, threat, %{asset_ids: [foreign_asset.id]})
+      assert linked(threat, :assets) == []
     end
 
     test "a component of another organisation is rejected, also for a member of both organisations",
@@ -149,19 +145,13 @@ defmodule ThreatShield.ThreatsTest do
 
       MembersFixtures.membership_fixture(other_organisation, user, :viewer)
 
-      assert_raise Ecto.NoResultsError, fn ->
-        Threats.create_threat(
-          user,
-          organisation,
-          Map.put(@valid_attrs, :component_id, foreign_component.id)
-        )
-      end
+      attrs = Map.put(@valid_attrs, :component_ids, [foreign_component.id])
+      assert {:error, changeset} = Threats.create_threat(user, organisation, attrs)
+      assert errors_on(changeset).component_ids == ["must be ids of this organisation"]
 
-      assert_raise Ecto.NoResultsError, fn ->
-        Threats.update_threat(user, threat, %{component_id: foreign_component.id})
-      end
-
-      assert Repo.get!(Threat, threat.id).component_id == nil
+      ids = %{component_ids: [foreign_component.id]}
+      assert {:error, _} = Threats.update_threat(user, threat, ids)
+      assert linked(threat, :components) == []
     end
   end
 end

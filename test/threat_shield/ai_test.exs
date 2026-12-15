@@ -33,14 +33,14 @@ defmodule ThreatShield.AITest do
     asset =
       AssetsFixtures.asset_fixture(user, organisation, %{
         name: "Customer data",
-        component_id: component.id
+        component_ids: [component.id]
       })
 
     threat =
       ThreatsFixtures.threat_fixture(user, organisation, %{
         name: "Data theft",
-        component_id: component.id,
-        asset_id: asset.id
+        component_ids: [component.id],
+        asset_ids: [asset.id]
       })
 
     risk = RisksFixtures.risk_fixture(user, threat.id, %{name: "Fine by the authority"})
@@ -249,6 +249,6 @@ defmodule ThreatShield.AITest do
              ~s(exclusively to the risk "Fine by the authority" and the threat "Data theft".)
 
     assert user_prompt =~
-             ~r/The only relevant component in this context is the (software )?component "Web shop"/
+             ~s(The relevant components in this context are: the software component "Web shop".)
   end
 end

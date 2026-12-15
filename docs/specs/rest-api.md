@@ -52,9 +52,9 @@ client, also if the user is a member there.
 - A list: `{"data": [...], "page": 1, "page_size": 50, "total": 120}`, ordered by id. The
   parameters `page` and `page_size` (at most 100) select the page.
 - Filters: `key` for all entities; `parent_id` and `system` (`true` or `false`) for components;
-  `component_id` for assets; `component_id` and `asset_id` for
-  threats; `threat_id` and `status` for risks; `risk_id` and `status` for mitigations. An unknown
-  parameter is an error.
+  `component_id` for assets; `component_id` and `asset_id` for threats, which find the entities
+  that are linked to it; `threat_id` and `status` for risks; `risk_id` and `status` for
+  mitigations. An unknown parameter is an error.
 
 ## Writing
 
@@ -64,6 +64,7 @@ client, also if the user is a member there.
 - The `attributes` of a component are replaced as a whole. Only the defined names are allowed,
   and only for software.
 - A new `parent_id` moves a component with its parts, `null` makes it a system.
+- `component_ids` and `asset_ids` of threats and assets replace all links. `[]` removes them.
 - A risk needs a `threat_id` and a mitigation a `risk_id` when it is created. They cannot be
   changed later.
 - Read-only and unknown fields are ignored, so a client can send back an entity that it has read.

@@ -36,12 +36,12 @@ defmodule ThreatShieldWeb.AiSuggestionsLiveTest do
         attributes: %{}
       })
 
-    asset = AssetsFixtures.asset_fixture(user, organisation, %{component_id: component.id})
+    asset = AssetsFixtures.asset_fixture(user, organisation, %{component_ids: [component.id]})
 
     threat =
       ThreatsFixtures.threat_fixture(user, organisation, %{
-        component_id: component.id,
-        asset_id: asset.id
+        component_ids: [component.id],
+        asset_ids: [asset.id]
       })
 
     risk = RisksFixtures.risk_fixture(user, threat.id)
@@ -64,6 +64,11 @@ defmodule ThreatShieldWeb.AiSuggestionsLiveTest do
 
   defp switch_tab(view, tab), do: render_hook(view, "switch_tab", %{"tab" => tab})
 
+  defp linked(Threat, name),
+    do: Threat |> Repo.get_by!(name: name) |> Repo.preload([:components, :assets])
+
+  defp linked(Asset, name), do: Asset |> Repo.get_by!(name: name) |> Repo.preload(:components)
+
   test "threats for an organisation", %{conn: conn, organisation: organisation} do
     {:ok, view, _html} = live(conn, ~p"/organisations/#{organisation.id}")
     switch_tab(view, "threats")
@@ -73,8 +78,8 @@ defmodule ThreatShieldWeb.AiSuggestionsLiveTest do
     assert html =~ "Suggestion 1"
     refute html =~ "Suggestion 2"
 
-    assert %Threat{description: "Description 1", component_id: nil, asset_id: nil} =
-             threat = Repo.get_by!(Threat, name: "Suggestion 1")
+    assert %Threat{description: "Description 1", components: [], assets: []} =
+             threat = linked(Threat, "Suggestion 1")
 
     assert threat.organisation_id == organisation.id
     refute Repo.get_by(Threat, name: "Suggestion 2")
@@ -88,10 +93,10 @@ defmodule ThreatShieldWeb.AiSuggestionsLiveTest do
 
     assert suggest_and_apply(view, "threats") =~ "Suggestion 1"
 
-    threat = Repo.get_by!(Threat, name: "Suggestion 1")
+    threat = linked(Threat, "Suggestion 1")
     assert threat.organisation_id == organisation.id
-    assert threat.component_id == component.id
-    assert threat.asset_id == nil
+    assert Enum.map(threat.components, & &1.id) == [component.id]
+    assert threat.assets == []
   end
 
   test "threats for an asset", %{conn: conn, organisation: organisation, asset: asset} do
@@ -99,10 +104,10 @@ defmodule ThreatShieldWeb.AiSuggestionsLiveTest do
 
     assert suggest_and_apply(view, "threats") =~ "Suggestion 1"
 
-    threat = Repo.get_by!(Threat, name: "Suggestion 1")
+    threat = linked(Threat, "Suggestion 1")
     assert threat.organisation_id == organisation.id
-    assert threat.asset_id == asset.id
-    assert threat.component_id == nil
+    assert Enum.map(threat.assets, & &1.id) == [asset.id]
+    assert threat.components == []
   end
 
   test "assets for an organisation and for a component",
@@ -112,8 +117,8 @@ defmodule ThreatShieldWeb.AiSuggestionsLiveTest do
 
     assert suggest_and_apply(view, "assets") =~ "Suggestion 1"
 
-    assert %Asset{description: "Description 1", component_id: nil} =
-             asset = Repo.get_by!(Asset, name: "Suggestion 1")
+    assert %Asset{description: "Description 1", components: []} =
+             asset = linked(Asset, "Suggestion 1")
 
     assert asset.organisation_id == organisation.id
     Repo.delete!(asset)
@@ -125,9 +130,9 @@ defmodule ThreatShieldWeb.AiSuggestionsLiveTest do
 
     assert suggest_and_apply(view, "assets") =~ "Suggestion 1"
 
-    asset = Repo.get_by!(Asset, name: "Suggestion 1")
+    asset = linked(Asset, "Suggestion 1")
     assert asset.organisation_id == organisation.id
-    assert asset.component_id == component.id
+    assert Enum.map(asset.components, & &1.id) == [component.id]
   end
 
   test "risks for a threat", %{conn: conn, organisation: organisation, threat: threat} do

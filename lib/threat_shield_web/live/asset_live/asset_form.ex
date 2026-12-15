@@ -32,11 +32,11 @@ defmodule ThreatShieldWeb.AssetLive.AssetForm do
         <.key_input field={@form[:key]} entity={@asset} suggestion={@suggested_key} />
         <.input field={@form[:name]} type="text" label="Name" required />
         <.input field={@form[:description]} type="textarea" label="Description" required />
-        <.input
+        <.link_select
           :if={assigns[:component_options]}
-          field={@form[:component_id]}
-          type="select"
-          label="System"
+          field={@form[:component_ids]}
+          linked={@asset.components}
+          label={dgettext("assets", "Components")}
           options={@component_options}
         />
         <hr />

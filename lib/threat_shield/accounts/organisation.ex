@@ -91,11 +91,11 @@ defmodule ThreatShield.Accounts.Organisation do
       |> Enum.map(fn c -> {Component.path_name(c, components), c.id} end)
       |> Enum.sort_by(fn {name, _id} -> String.downcase(name) end)
 
-    [{"None", nil} | options]
+    options
   end
 
   def list_asset_options(%__MODULE__{assets: assets}) do
-    [{"None", nil} | Enum.map(assets, fn a -> {a.name, a.id} end)]
+    assets |> Enum.map(fn a -> {a.name, a.id} end) |> Enum.sort_by(&String.downcase(elem(&1, 0)))
   end
 
   def describe(%__MODULE__{name: name, attributes: attributes, components: components}) do
@@ -153,10 +153,7 @@ defmodule ThreatShield.Accounts.Organisation do
   def with_threats(query) do
     query
     |> join(:left, [organisation: o], assoc(o, :threats), as: :threats)
-    |> join(:left, [threats: t], assoc(t, :component), as: :threat_component)
-    |> join(:left, [threats: t], assoc(t, :asset), as: :threat_asset)
-    |> preload([threats: t, threat_component: s], threats: {t, component: s})
-    |> preload([threats: t, threat_asset: a], threats: {t, asset: a})
+    |> preload([threats: t], threats: {t, [:components, :assets]})
   end
 
   def with_risks(query) do
@@ -180,8 +177,7 @@ defmodule ThreatShield.Accounts.Organisation do
   def with_assets(query) do
     query
     |> join(:left, [organisation: o], assoc(o, :assets), as: :assets)
-    |> join(:left, [assets: a], assoc(a, :component), as: :asset_components)
-    |> preload([assets: a, asset_components: s], assets: {a, component: s})
+    |> preload([assets: a], assets: {a, :components})
   end
 
   def with_memberships(query) do

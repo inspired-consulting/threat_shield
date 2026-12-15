@@ -7,7 +7,6 @@ defmodule ThreatShieldWeb.ThreatLive.ThreatsList do
 
   alias ThreatShield.Threats
   alias ThreatShield.Threats.Threat
-  alias ThreatShield.Assets.Asset
   alias ThreatShield.Accounts.Organisation
   alias ThreatShield.Components.Component
 
@@ -77,10 +76,16 @@ defmodule ThreatShieldWeb.ThreatLive.ThreatsList do
             <.entity_key entity={threat} /> {threat.name}
           </:col>
           <:col :let={threat}>
-            {component_label(threat)}
+            <span :if={not_linked?(threat)} class="text-gray-500">
+              {dgettext("common", "not linked")}
+            </span>
+            <span :if={not not_linked?(threat)}>{component_label(threat)}</span>
           </:col>
           <:col :let={threat}>
             {asset_label(threat)}
+          </:col>
+          <:col :let={threat} :if={@scope.component}>
+            <span class="text-gray-500 text-xs">{origin_label(threat, @scope.component)}</span>
           </:col>
           <:col :let={threat}>{threat.description}</:col>
         </.stacked_list>
@@ -132,12 +137,9 @@ defmodule ThreatShieldWeb.ThreatLive.ThreatsList do
   def update(%{added_threat: threat}, socket) do
     old_threats = socket.assigns[:threats] || []
 
-    # reload to resolve associations
-    threat = Threats.get_threat!(socket.assigns.scope.user, threat.id)
-
     socket
     |> assign(:show_create_dialog, false)
-    |> assign(:threats, old_threats ++ [threat])
+    |> assign(:threats, old_threats ++ [reload(socket.assigns.scope, threat)])
     |> ok()
   end
 
@@ -198,7 +200,7 @@ defmodule ThreatShieldWeb.ThreatLive.ThreatsList do
     threats =
       case scope do
         %Scope{component: %Component{} = component} ->
-          Threats.find_by_component(user, component)
+          Threats.list_for_component(user, component)
 
         _ ->
           Threats.list_threats(user, org)
@@ -216,24 +218,24 @@ defmodule ThreatShieldWeb.ThreatLive.ThreatsList do
     Organisation.list_asset_options(organisation)
   end
 
-  defp prepare_threat(%{asset: %Asset{} = asset, component: %Component{} = component}) do
-    %Threat{asset: asset, asset_id: asset.id, component: component, component_id: component.id}
+  # A new threat in the list of a component or an asset is linked to it.
+  defp prepare_threat(%Scope{} = scope) do
+    %Threat{
+      components: if(scope.component, do: [scope.component], else: []),
+      assets: if(scope.asset, do: [scope.asset], else: [])
+    }
   end
-
-  defp prepare_threat(%{asset: %Asset{} = asset}) do
-    %Threat{asset: asset, asset_id: asset.id}
-  end
-
-  defp prepare_threat(%{component: %Component{} = component}) do
-    %Threat{component: component, component_id: component.id}
-  end
-
-  defp prepare_threat(_other), do: %Threat{}
 
   defp create_threat(scope, %{name: name, description: desc}) do
     {:ok, threat} = Threats.add_threat_with_name_and_description(scope, name, desc)
-
-    # reload to resolve associations
-    Threats.get_threat!(scope.user, threat.id)
+    reload(scope, threat)
   end
+
+  # with the associations, and on the page of a component with the origins
+  defp reload(%Scope{user: user, component: %Component{} = component}, threat) do
+    Enum.find(Threats.list_for_component(user, component), &(&1.id == threat.id)) ||
+      Threats.get_threat!(user, threat.id)
+  end
+
+  defp reload(%Scope{user: user}, threat), do: Threats.get_threat!(user, threat.id)
 end

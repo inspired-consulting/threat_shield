@@ -1,7 +1,7 @@
 # Data model
 
 This document grows with the steps of the [plan](../plans/data-model.md). So far it describes
-the component tree and keys.
+the component tree, the links, and keys.
 
 ## Components
 
@@ -25,14 +25,39 @@ the component tree and keys.
 - **Moving:** the form "Edit" and the API change the parent. The parts move along. A component
   cannot be placed below itself or one of its parts. The moves of an organisation run one after
   another (a lock on its row), so two moves at the same time cannot create a loop either.
-- **Deleting** a component deletes its parts, with their assets and threats, as ADR 0001
-  describes it for systems.
+- **Deleting** a component deletes its parts. Their assets and threats stay, only the links
+  are removed, see [ADR 0005](../adr/0005-many-to-many-links.md).
 - The page of the organisation lists the systems. The page of a component shows its parts as a
   tree in the tab "Parts", and the breadcrumbs show the path. The lists of components in other
   forms show the path, for example "Web shop / Payment service".
-- An asset and a threat can belong to one component of the same organisation. The delete rules
-  are in [ADR 0001](../adr/0001-delete-rules-for-system-and-asset-references.md).
 - The AI prompts name the kind and the path of a component.
+
+## Links
+
+Threats, assets, and components are linked many-to-many, see
+[ADR 0005](../adr/0005-many-to-many-links.md):
+
+| Entity | Linked to                                                  | Table               |
+|--------|------------------------------------------------------------|---------------------|
+| Threat | any number of components and assets                        | `threat_components`, `threat_assets` |
+| Asset  | any number of components, where it is stored or processed  | `asset_components`  |
+
+- All entities belong to the organisation. Links connect only entities of the same organisation.
+  `ThreatShield.Links` checks this.
+- The forms "Edit" of threats and assets select the links. An empty selection removes all links.
+  The API and the MCP tools take lists of ids (`component_ids`, `asset_ids`); a list replaces
+  the links, a missing list keeps them.
+- Deleting a component or an asset removes only its links. Entities without a link stay in the
+  lists of the organisation, marked as "not linked".
+- The pages and paths of threats and assets do not depend on a component, for example
+  `/organisations/1/threats/7`. Their detail pages list the linked entities.
+- The page of a component lists the threats and assets of the component and of its parts, and
+  the threats of the assets in it. A column names the source: "this component", a part, or an
+  asset.
+- A new threat or asset that is created on the page of a component or an asset is linked to it.
+  So are AI suggestions there.
+- The Excel export lists the names of the linked entities. The prompt for mitigations names all
+  components of the threat.
 
 ## Keys
 

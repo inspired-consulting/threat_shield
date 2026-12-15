@@ -95,7 +95,7 @@ defmodule ThreatShield.DemoData do
 
   @assets %{
     customers:
-      {:shop,
+      {[:storefront, :payment, :shop_server],
        %{
          name: "Customer data",
          description: "Names, addresses, and order history of all customers.",
@@ -104,7 +104,7 @@ defmodule ThreatShield.DemoData do
          criticality_publication: 5.0
        }},
     catalogue:
-      {:shop,
+      {[:storefront, :shop_server],
        %{
          name: "Product catalogue",
          description: "Descriptions, pictures, and prices of all products.",
@@ -113,7 +113,7 @@ defmodule ThreatShield.DemoData do
          criticality_publication: 0.0
        }},
     stock:
-      {:warehouse,
+      {[:warehouse, :scanners],
        %{
          name: "Stock data",
          description: "Number and place of each product in the warehouse.",
@@ -122,7 +122,7 @@ defmodule ThreatShield.DemoData do
          criticality_publication: 1.0
        }},
     contracts:
-      {nil,
+      {[],
        %{
          name: "Supplier contracts",
          description: "Contracts with purchase prices. They are kept on the file server.",
@@ -132,9 +132,9 @@ defmodule ThreatShield.DemoData do
        }}
   }
 
-  # {component, asset, threat, risks}, and each risk as {risk, mitigations}
+  # {components, assets, threat, risks}, and each risk as {risk, mitigations}
   @threats [
-    {:shop, :customers,
+    {[:storefront], [:customers],
      %{
        name: "SQL injection",
        description: "An attacker reads or changes data with manipulated input in the search."
@@ -162,7 +162,7 @@ defmodule ThreatShield.DemoData do
           }
         ]}
      ]},
-    {:storefront, nil,
+    {[:storefront], [],
      %{
        name: "Stolen passwords",
        description: "Customers use the same password elsewhere, and attackers try it here."
@@ -188,7 +188,7 @@ defmodule ThreatShield.DemoData do
           }
         ]}
      ]},
-    {:warehouse, :stock,
+    {[:warehouse, :shop_server], [:stock, :customers],
      %{
        name: "Ransomware",
        description: "Malware encrypts the data of the warehouse management."
@@ -218,7 +218,7 @@ defmodule ThreatShield.DemoData do
           status: :accepted
         }, []}
      ]},
-    {nil, :contracts,
+    {[], [:contracts],
      %{
        name: "Lost laptop",
        description: "An employee loses a laptop with documents of the company."
@@ -230,7 +230,7 @@ defmodule ThreatShield.DemoData do
           status: :identified
         }, []}
      ]},
-    {nil, nil,
+    {[], [],
      %{
        name: "Phishing",
        description: "Employees enter their password on a fake login page."
@@ -312,14 +312,19 @@ defmodule ThreatShield.DemoData do
       end)
 
     assets =
-      Map.new(@assets, fn {name, {component, attrs}} ->
-        attrs = Map.put(attrs, :component_id, components[component])
+      Map.new(@assets, fn {name, {linked, attrs}} ->
+        attrs = Map.put(attrs, :component_ids, Enum.map(linked, &components[&1]))
         {:ok, asset} = Assets.create_asset(owner, organisation, attrs, auto_key: true)
         {name, asset.id}
       end)
 
-    for {component, asset, attrs, risks} <- @threats do
-      attrs = Map.merge(attrs, %{component_id: components[component], asset_id: assets[asset]})
+    for {linked_components, linked_assets, attrs, risks} <- @threats do
+      attrs =
+        Map.merge(attrs, %{
+          component_ids: Enum.map(linked_components, &components[&1]),
+          asset_ids: Enum.map(linked_assets, &assets[&1])
+        })
+
       {:ok, threat} = Threats.create_threat(owner, organisation, attrs, auto_key: true)
       create_risks(owner, threat, risks)
     end

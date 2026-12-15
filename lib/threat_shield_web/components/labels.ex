@@ -9,35 +9,46 @@ defmodule ThreatShieldWeb.Labels do
   alias ThreatShield.Threats.Threat
   alias ThreatShield.Risks.Risk
 
-  def component_label(%Risk{} = risk) do
-    component_label(risk.threat)
-  end
-
-  def component_label(%Threat{} = threat) do
-    component_label(threat.component)
-  end
-
-  def component_label(%Asset{} = asset) do
-    component_label(asset.component)
-  end
-
-  def component_label(%Component{} = component), do: component.name
-
+  @doc """
+  The names of the linked components, or "-".
+  """
+  def component_label(%Risk{} = risk), do: component_label(risk.threat)
+  def component_label(%Threat{components: components}), do: names(components)
+  def component_label(%Asset{components: components}), do: names(components)
   def component_label(_), do: "-"
 
-  def asset_label(%Risk{} = risk) do
-    asset_label(risk.threat)
-  end
-
-  def asset_label(%Threat{} = threat) do
-    asset_label(threat.asset)
-  end
-
-  def asset_label(%Asset{} = asset) do
-    asset.name
-  end
-
+  @doc """
+  The names of the linked assets, or "-".
+  """
+  def asset_label(%Risk{} = risk), do: asset_label(risk.threat)
+  def asset_label(%Threat{assets: assets}), do: names(assets)
   def asset_label(_), do: "-"
+
+  defp names([_ | _] = entities),
+    do: entities |> Enum.map(& &1.name) |> Enum.sort() |> Enum.join(", ")
+
+  defp names(_none), do: "-"
+
+  @doc """
+  True if a threat or an asset has no links. The lists mark it.
+  """
+  def not_linked?(%Threat{components: [], assets: []}), do: true
+  def not_linked?(%Asset{components: []}), do: true
+  def not_linked?(_entity), do: false
+
+  @doc """
+  Says why a threat or an asset is in the list of a component, for example
+  "Payment service (part)". `component` is the component of the page.
+  """
+  def origin_label(%{origins: origins}, %Component{id: id}) when is_list(origins) do
+    Enum.map_join(origins, ", ", fn
+      {:component, %Component{id: ^id}} -> dgettext("systems", "this component")
+      {:component, c} -> dgettext("systems", "%{name} (part)", name: c.name)
+      {:asset, a} -> dgettext("systems", "%{name} (asset)", name: a.name)
+    end)
+  end
+
+  def origin_label(_entity, _component), do: nil
 
   def risk_status_label(status) when is_binary(status),
     do: risk_status_label(String.to_existing_atom(status))

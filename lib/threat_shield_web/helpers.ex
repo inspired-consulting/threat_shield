@@ -46,12 +46,10 @@ defmodule ThreatShieldWeb.Helpers do
     |> Base.url_encode64(padding: false)
   end
 
-  def get_path_prefix(assigns) do
-    case assigns[:component] do
-      nil -> "/organisations/#{assigns.organisation.id}"
-      component -> "/organisations/#{assigns.organisation.id}/components/#{component.id}"
-    end
-  end
+  @doc """
+  The start of the paths of threats, assets, risks, and mitigations.
+  """
+  def get_path_prefix(assigns), do: "/organisations/#{assigns.organisation.id}"
 
   # Time
 
@@ -87,18 +85,6 @@ defmodule ThreatShieldWeb.Helpers do
 
   # URLs
 
-  def link_to(%Risk{id: risk_id, threat: %Threat{id: threat_id} = threat}, %Organisation{
-        id: org_id
-      }) do
-    case {threat.component_id, threat.asset_id} do
-      {nil, nil} ->
-        ~p"/organisations/#{org_id}/threats/#{threat_id}/risks/#{risk_id}"
-
-      {component_id, _} ->
-        ~p"/organisations/#{org_id}/components/#{component_id}/threats/#{threat_id}/risks/#{risk_id}"
-    end
-  end
-
   def link_to(%Risk{id: risk_id, threat_id: threat_id}, %Organisation{id: org_id}) do
     ~p"/organisations/#{org_id}/threats/#{threat_id}/risks/#{risk_id}"
   end
@@ -107,27 +93,12 @@ defmodule ThreatShieldWeb.Helpers do
     link_to(risk, org)
   end
 
-  def link_to(%Threat{id: threat_id, organisation_id: org_id} = threat) do
-    case {threat.component_id, threat.asset_id} do
-      {nil, nil} ->
-        ~p"/organisations/#{org_id}/threats/#{threat_id}"
-
-      {component_id, nil} ->
-        ~p"/organisations/#{org_id}/components/#{component_id}/threats/#{threat_id}"
-
-      {nil, asset_id} ->
-        ~p"/organisations/#{org_id}/assets/#{asset_id}/threats/#{threat_id}"
-
-      {component_id, asset_id} ->
-        ~p"/organisations/#{org_id}/components/#{component_id}/assets/#{asset_id}/threats/#{threat_id}"
-    end
+  def link_to(%Threat{id: threat_id, organisation_id: org_id}) do
+    ~p"/organisations/#{org_id}/threats/#{threat_id}"
   end
 
-  def link_to(%Asset{organisation_id: org_id} = asset) do
-    case asset.component_id do
-      nil -> ~p"/organisations/#{org_id}/assets/#{asset.id}"
-      component_id -> ~p"/organisations/#{org_id}/components/#{component_id}/assets/#{asset.id}"
-    end
+  def link_to(%Asset{id: asset_id, organisation_id: org_id}) do
+    ~p"/organisations/#{org_id}/assets/#{asset_id}"
   end
 
   def link_to(%Component{id: component_id, organisation_id: org_id}) do

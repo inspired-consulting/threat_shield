@@ -157,6 +157,55 @@ defmodule ThreatShieldWeb.EntityFormLiveTest do
     assert Repo.reload!(payment).parent_id == nil
   end
 
+  test "links a threat with several components, and shows it on the page of the system",
+       %{
+         conn: conn,
+         user: user,
+         organisation: organisation,
+         component: shop,
+         threat: threat,
+         org_path: org_path
+       } do
+    {:ok, payment} =
+      Components.create_component(user, organisation, %{
+        name: "Payment",
+        description: "D",
+        parent_id: shop.id
+      })
+
+    {:ok, server} =
+      Components.create_component(user, organisation, %{name: "Server", description: "D"})
+
+    # not linked yet
+    {:ok, view, _html} = live(conn, org_path)
+    assert switch_tab(view, "threats") =~ "not linked"
+
+    {:ok, view, _html} = live(conn, "#{org_path}/threats/#{threat.id}/edit")
+
+    view
+    |> form("#threat-form", threat: %{component_ids: ["", payment.id, server.id]})
+    |> render_submit()
+
+    assert %Threat{components: components} =
+             Threat |> Repo.get!(threat.id) |> Repo.preload(:components)
+
+    assert components |> Enum.map(& &1.name) |> Enum.sort() == ["Payment", "Server"]
+
+    {:ok, _view, html} = live(conn, "#{org_path}/threats/#{threat.id}")
+    assert html =~ ~s(href="#{org_path}/components/#{payment.id}")
+
+    # The system shows the threat of its part, and names the part.
+    {:ok, view, _html} = live(conn, "#{org_path}/components/#{shop.id}")
+    html = switch_tab(view, "threats")
+    assert html =~ "Data theft"
+    assert html =~ "Payment (part)"
+
+    # An empty selection removes the links.
+    {:ok, view, _html} = live(conn, "#{org_path}/threats/#{threat.id}/edit")
+    view |> form("#threat-form", threat: %{component_ids: [""]}) |> render_submit()
+    assert (Threat |> Repo.get!(threat.id) |> Repo.preload(:components)).components == []
+  end
+
   test "creates an asset from the assets list",
        %{conn: conn, organisation: organisation, org_path: org_path} do
     {:ok, view, _html} = live(conn, org_path)

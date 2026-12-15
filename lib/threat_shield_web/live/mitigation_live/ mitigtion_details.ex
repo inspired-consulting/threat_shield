@@ -20,7 +20,6 @@ defmodule ThreatShieldWeb.MitigationLive.MitigationDetails do
       :membership,
       Organisation.get_membership(mitigation.risk.threat.organisation, user)
     )
-    |> assign(component: mitigation.risk.threat.component)
     |> ok()
   end
 

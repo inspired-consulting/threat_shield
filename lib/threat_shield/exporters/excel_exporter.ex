@@ -5,7 +5,6 @@ defmodule ThreatShield.Exporters.ExcelExporter do
 
   alias ThreatShield.Threats.Threat
   alias ThreatShield.Components.Component
-  alias ThreatShield.Assets.Asset
   alias ThreatShield.Risks.Risk
   alias ThreatShield.Mitigations.Mitigation
 
@@ -53,8 +52,8 @@ defmodule ThreatShield.Exporters.ExcelExporter do
     columns = [
       [title: "Key", width: 15, content: & &1.key],
       [title: "Name", width: 50, content: & &1.name],
-      [title: "Component", width: 25, content: &component_name/1],
-      [title: "Asset", width: 25, content: &asset_name/1],
+      [title: "Components", width: 40, content: &component_names/1],
+      [title: "Assets", width: 40, content: &asset_names/1],
       [title: "Description", width: 200, content: & &1.description]
     ]
 
@@ -65,7 +64,7 @@ defmodule ThreatShield.Exporters.ExcelExporter do
     colums = [
       [title: "Key", width: 15, content: & &1.key],
       [title: "Name", width: 50, content: & &1.name],
-      [title: "Component", width: 25, content: &component_name/1],
+      [title: "Components", width: 40, content: &component_names/1],
       [title: "Criticality Loss", width: 25, content: & &1.criticality_loss],
       [title: "Criticality Theft", width: 25, content: & &1.criticality_theft],
       [title: "Criticality Publication", width: 25, content: & &1.criticality_publication],
@@ -127,17 +126,15 @@ defmodule ThreatShield.Exporters.ExcelExporter do
 
   # labels
 
-  def component_name(%Threat{} = threat), do: component_name(threat.component)
+  # the names of the linked entities
+  def component_names(%{components: components}) when is_list(components), do: names(components)
+  def component_names(_entity), do: nil
 
-  def component_name(%Component{} = component), do: component.name
+  def asset_names(%Threat{assets: assets}) when is_list(assets), do: names(assets)
+  def asset_names(_entity), do: nil
 
-  def component_name(_), do: nil
-
-  def asset_name(%Threat{} = threat), do: asset_name(threat.asset)
-
-  def asset_name(%Asset{} = asset), do: asset.name
-
-  def asset_name(_), do: nil
+  defp names([]), do: nil
+  defp names(entities), do: entities |> Enum.map(& &1.name) |> Enum.sort() |> Enum.join(", ")
 
   def threat_name(%Risk{} = risk), do: threat_name(risk.threat)
 

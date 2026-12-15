@@ -18,8 +18,8 @@
 
   <:attribute>
     <div>
-      <.label>{dgettext("threats", "System")}</.label>
-      <p>{component_label(@asset)}</p>
+      <.label>{dgettext("assets", "Components")}</.label>
+      <.entity_links entities={@asset.components} />
     </div>
   </:attribute>
 

@@ -11,19 +11,16 @@ defmodule ThreatShieldWeb.ThreatLive.ThreatDetails do
 
   import ThreatShieldWeb.ScopeUrlBinding
   import ThreatShieldWeb.Helpers, only: [add_breadcrumbs: 2, get_path_prefix: 1]
-  import ThreatShieldWeb.Labels
 
   @impl true
-  def mount(%{"threat_id" => threat_id} = params, _session, socket) do
+  def mount(%{"threat_id" => threat_id}, _session, socket) do
     user = socket.assigns.current_user
     threat = %Threat{} = Threats.get_threat!(user, threat_id)
-    scope = %Scope{} = threat_scope_from_params(user, threat, params)
+    scope = %Scope{} = threat_scope(user, threat)
 
     socket
     |> assign(scope: scope)
     |> assign(organisation: threat.organisation)
-    |> assign(component: threat.component)
-    |> assign(asset: threat.asset)
     |> assign(threat: threat)
     |> assign(page_title: page_title(socket.assigns.live_action))
     |> assign(component_options: list_component_options(threat.organisation))
