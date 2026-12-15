@@ -4,6 +4,7 @@ defmodule ThreatShieldWeb.ExportController do
   alias ThreatShield.Organisations
   alias ThreatShield.Accounts.Organisation
   alias ThreatShield.Exporters.ExcelExporter
+  alias ThreatShield.Risks.RiskScale
 
   def export_to_excel(conn, %{"org_id" => org_id} = _params) do
     user = conn.assigns.current_user
@@ -12,7 +13,9 @@ defmodule ThreatShieldWeb.ExportController do
     risks = ThreatShield.Risks.get_all_risks(user, org_id)
     mitigations = ThreatShield.Mitigations.get_all_mitigations(user, org_id)
 
-    case ExcelExporter.export(org.components, org.threats, org.assets, risks, mitigations) do
+    scale = RiskScale.of(org)
+
+    case ExcelExporter.export(org.components, org.threats, org.assets, risks, mitigations, scale) do
       {:ok, content} ->
         send_download(conn, {:binary, content},
           filename: "ThreatModel_#{org.name}.xlsx",

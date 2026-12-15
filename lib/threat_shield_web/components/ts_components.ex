@@ -5,6 +5,7 @@ defmodule ThreatShieldWeb.TsComponents do
   use Phoenix.Component
 
   alias ThreatShield.Scope
+  alias ThreatShield.Risks.RiskScale
   alias Phoenix.LiveView.JS
 
   use ThreatShieldWeb, :verified_routes
@@ -311,6 +312,126 @@ defmodule ThreatShieldWeb.TsComponents do
     """
   end
 
+  @doc """
+  The score of the current or the target rating of a risk, in the color of its level.
+  """
+  attr :risk, :any, required: true
+  attr :scale, :any, required: true, doc: "the `RiskScale` of the organisation"
+  attr :target, :boolean, default: false
+  attr :size_classes, :string, default: "w-10 h-10 leading-9"
+
+  def risk_level_badge(assigns) do
+    %{risk: risk, scale: scale} = assigns
+
+    {likelihood, impact} =
+      if assigns.target,
+        do: {risk.target_likelihood, risk.target_impact},
+        else: {risk.likelihood, risk.impact}
+
+    score = RiskScale.score(likelihood, impact)
+    level = RiskScale.risk_level(scale, score)
+
+    title =
+      case score do
+        nil ->
+          RiskScale.risk_level_label(nil)
+
+        _ ->
+          "#{RiskScale.risk_level_label(level)} (#{score}): " <>
+            dgettext("risks", "likelihood") <>
+            " #{RiskScale.level(scale, :likelihood, likelihood).name}, " <>
+            dgettext("risks", "impact") <> " #{RiskScale.level(scale, :impact, impact).name}"
+      end
+
+    title = if assigns.target, do: dgettext("risks", "Target") <> ": " <> title, else: title
+
+    assigns = assign(assigns, score: score, level_class: risk_level_class(level), title: title)
+
+    ~H"""
+    <span
+      class={[
+        "inline-block text-center font-semibold rounded-full border-2",
+        @size_classes,
+        @level_class
+      ]}
+      title={@title}
+    >
+      {@score || "-"}
+    </span>
+    """
+  end
+
+  @doc """
+  The classes for the color of a risk level.
+  """
+  def risk_level_class(:high), do: "bg-red-200 border-red-600 text-red-900"
+  def risk_level_class(:medium), do: "bg-amber-100 border-amber-500 text-amber-900"
+  def risk_level_class(:low), do: "bg-green-100 border-green-600 text-green-900"
+  def risk_level_class(_none), do: "bg-gray-100 border-gray-300 text-gray-500"
+
+  @doc """
+  The matrix of likelihood and impact, with the risks in their cells. The cells link to the
+  risks.
+  """
+  attr :id, :string, required: true
+  attr :title, :string, required: true
+  attr :cells, :map, required: true, doc: "from `RiskAnalytics.matrix/2`"
+  attr :scale, :any, required: true
+  attr :unrated, :integer, default: 0
+  attr :link, :any, required: true, doc: "a function that gives the path of a risk"
+
+  def risk_matrix(assigns) do
+    ~H"""
+    <div id={@id}>
+      <h2 class="px-2 font-semibold">{@title}</h2>
+      <table class="mt-2 text-xs border-collapse">
+        <tr :for={likelihood <- Enum.reverse(RiskScale.levels())}>
+          <th
+            class="pr-2 text-right font-normal text-gray-600 w-28"
+            title={RiskScale.level(@scale, :likelihood, likelihood).description}
+          >
+            {likelihood} {RiskScale.level(@scale, :likelihood, likelihood).name}
+          </th>
+          <td
+            :for={impact <- RiskScale.levels()}
+            class={[
+              "border border-white w-24 h-16 align-top p-1",
+              risk_level_class(RiskScale.risk_level(@scale, likelihood * impact))
+            ]}
+          >
+            <.link
+              :for={risk <- Map.get(@cells, {likelihood, impact}, []) |> Enum.take(3)}
+              navigate={@link.(risk)}
+              class="block truncate w-24 underline"
+              title={risk.name}
+            >
+              {risk.key || risk.name}
+            </.link>
+            <span :if={length(Map.get(@cells, {likelihood, impact}, [])) > 3}>
+              +{length(Map.get(@cells, {likelihood, impact}, [])) - 3}
+            </span>
+          </td>
+        </tr>
+        <tr>
+          <th class="text-right pr-2 font-normal text-gray-600">
+            {dgettext("risks", "Likelihood")} &uarr; / {dgettext("risks", "Impact")} &rarr;
+          </th>
+          <th
+            :for={impact <- RiskScale.levels()}
+            class="font-normal text-gray-600 w-24"
+            title={RiskScale.level(@scale, :impact, impact).description}
+          >
+            {impact} {RiskScale.level(@scale, :impact, impact).name}
+          </th>
+        </tr>
+      </table>
+      <p :if={@unrated > 0} class="mt-2 px-2 text-xs text-gray-500">
+        {dgettext("risks", "Not rated")}: {@unrated}
+      </p>
+    </div>
+    """
+  end
+
   attr :status, :string, default: nil
   attr :light, :boolean, default: false
 
@@ -364,9 +485,10 @@ defmodule ThreatShieldWeb.TsComponents do
 
   def bg_class_for_risk_status(status) do
     case status do
-      :mitigated -> "bg-green-700"
       :identified -> "bg-red-500"
       :assessed -> "bg-orange-600"
+      :in_treatment -> "bg-yellow-600"
+      :closed -> "bg-green-700"
       _ -> "bg-neutral-600"
     end
   end

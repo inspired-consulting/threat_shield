@@ -7,15 +7,15 @@ defmodule ThreatShield.Exporters.ExcelExporter do
   alias ThreatShield.Assets.Asset
   alias ThreatShield.Owner
   alias ThreatShield.Components.Component
-  alias ThreatShield.Risks.Risk
+  alias ThreatShield.Risks.{Risk, RiskScale}
   alias ThreatShield.Mitigations.Mitigation
 
-  def export(components, threats, assets, risks, mitigations) do
+  def export(components, threats, assets, risks, mitigations, %RiskScale{} = scale) do
     sheets = [
       sheet_with_components(components),
       sheet_with_threats(threats),
       sheet_with_assets(assets),
-      sheet_with_risks(risks),
+      sheet_with_risks(risks, scale),
       sheet_with_mitigations(mitigations)
     ]
 
@@ -85,15 +85,28 @@ defmodule ThreatShield.Exporters.ExcelExporter do
     sheet(colums, assets, "Assets")
   end
 
-  def sheet_with_risks(risks) do
+  def sheet_with_risks(risks, %RiskScale{} = scale) do
     colums = [
       [title: "Key", width: 15, content: & &1.key],
       [title: "Name", width: 50, content: & &1.name],
       [title: "Threat", width: 25, content: &threat_name/1],
-      [title: "Severity", width: 25, content: & &1.severity],
-      [title: "Probability", width: 25, content: & &1.probability],
-      [title: "Estimated_cost_per_incidence", width: 25, content: & &1.estimated_cost],
-      [title: "Estimated_cost_per_year", width: 25, content: &Risk.estimated_risk_cost/1],
+      [title: "Status", width: 15, content: &to_string(&1.status)],
+      [title: "Treatment", width: 15, content: &Risk.treatment_label(&1.treatment)],
+      [title: "Likelihood", width: 12, content: & &1.likelihood],
+      [title: "Impact", width: 12, content: & &1.impact],
+      [title: "Score", width: 10, content: &Risk.score/1],
+      [title: "Level", width: 12, content: &level_name(Risk.level(&1, scale))],
+      [title: "Target likelihood", width: 18, content: & &1.target_likelihood],
+      [title: "Target impact", width: 15, content: & &1.target_impact],
+      [title: "Target score", width: 14, content: &Risk.score(&1, :target)],
+      [title: "Target level", width: 14, content: &level_name(Risk.level(&1, scale, :target))],
+      [title: "Reason for the rating", width: 50, content: & &1.rating_reason],
+      [title: "Owner", width: 30, content: &Owner.label/1],
+      [title: "Last review", width: 15, content: &date(&1.last_review)],
+      [title: "Next review", width: 15, content: &date(&1.next_review)],
+      [title: "Cost per event", width: 18, content: & &1.cost_per_event],
+      [title: "Events per year", width: 18, content: & &1.events_per_year],
+      [title: "Cost per year", width: 18, content: &Risk.cost_per_year/1],
       [title: "Description", width: 200, content: & &1.description]
     ]
 
@@ -159,6 +172,9 @@ defmodule ThreatShield.Exporters.ExcelExporter do
   def risk_name(_), do: nil
 
   # utilities
+
+  defp level_name(nil), do: nil
+  defp level_name(level), do: to_string(level)
 
   defp date(%Date{} = date), do: Date.to_iso8601(date)
   defp date(nil), do: nil

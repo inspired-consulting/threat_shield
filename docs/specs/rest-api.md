@@ -51,10 +51,16 @@ client, also if the user is a member there.
 - One entity: `{"data": {...}}`.
 - A list: `{"data": [...], "page": 1, "page_size": 50, "total": 120}`, ordered by id. The
   parameters `page` and `page_size` (at most 100) select the page.
-- Filters: `key` for all entities; `parent_id` and `system` (`true` or `false`) for components;
-  `component_id`, `classification`, and `owner_member_id` for assets; `component_id` and `asset_id` for threats, which find the entities
-  that are linked to it; `threat_id` and `status` for risks; `risk_id` and `status` for
-  mitigations. An unknown parameter is an error.
+- Filters, all optional. An unknown parameter is an error.
+
+  | Entity      | Filters                                                                |
+  |-------------|------------------------------------------------------------------------|
+  | all         | `key`                                                                  |
+  | component   | `parent_id`, `system` (`true` or `false`)                              |
+  | asset       | `component_id` (linked to it), `classification`, `owner_member_id`     |
+  | threat      | `component_id`, `asset_id` (linked to it)                              |
+  | risk        | `threat_id`, `status`, `treatment`, `owner_member_id`                  |
+  | mitigation  | `risk_id`, `status`                                                    |
 
 ## Writing
 
@@ -68,7 +74,7 @@ client, also if the user is a member there.
 - A risk needs a `threat_id` and a mitigation a `risk_id` when it is created. They cannot be
   changed later.
 - Read-only and unknown fields are ignored, so a client can send back an entity that it has read.
-- The owner of an asset is `owner_member_id` or `owner_text`, not both. The ids of the members
+- The owner of an asset or a risk is `owner_member_id` or `owner_text`, not both. The ids of the members
   are in `GET /organisation`. To change from one to the other, send `null` for the old field.
 
 ## Errors

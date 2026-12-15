@@ -7,6 +7,7 @@ defmodule ThreatShield.Members.Rights do
     :edit_membership => [:owner],
     :delete_organisation => [:owner],
     :edit_organisation => [:owner, :editor],
+    :edit_risk_scale => [:owner],
     :create_component => [:owner, :editor],
     :edit_component => [:owner, :editor],
     :delete_component => [:owner, :editor],

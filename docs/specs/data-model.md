@@ -1,7 +1,7 @@
 # Data model
 
 This document grows with the steps of the [plan](../plans/data-model.md). So far it describes
-the component tree, the links, assets, and keys.
+the component tree, the links, assets, risks, and keys.
 
 ## Components
 
@@ -85,6 +85,42 @@ its asset inventory.
   their ids.
 - The old fields `criticality_*` (0 to 5) were replaced. Theft and publication became
   confidentiality, loss became availability, rounded; 0 became "not rated".
+
+## Risks
+
+A risk belongs to one threat and applies to everything that its threat is linked to.
+
+| Field              | Values                                                              |
+|--------------------|---------------------------------------------------------------------|
+| Status             | identified, assessed, in treatment, closed                          |
+| Treatment          | reduce, avoid, share, accept, or not decided                        |
+| Current rating     | likelihood and impact, each from 1 to 5, or not rated               |
+| Target rating      | likelihood and impact after the treatment                           |
+| Reason for the rating | text                                                             |
+| Cost estimate      | cost per event and events per year, both optional                   |
+| Owner, reviews     | as for assets: a member or a text, last and next review             |
+
+- **Score and level:** the score is likelihood × impact, from 1 to 25. The limits of the
+  organisation give the level: low, medium, or high. Score and level are calculated and not
+  stored. The cost estimate does not change them.
+- **Risk scale:** each organisation has a scale with five levels of likelihood and of impact,
+  each with a name and a description, and the limits for medium and high. Without its own
+  scale, an organisation uses the default scale (`ThreatShield.Risks.RiskScale.default/0`):
+  medium from 5, high from 10. Only owners of the organisation change the scale, on the page
+  "Risk scale" (`/organisations/:id/risk-scale`); the other members see it there. A change
+  keeps the ratings and changes only names and levels.
+- The form shows the description of the selected level. The list of risks shows the current and
+  the target score in the color of the level, the treatment, and the owner.
+- **Risk board:** two matrices of likelihood and impact, for the current and the target rating,
+  with links to the risks in each cell. Further: risks by status, top 10 by score and by expected
+  cost per year, and a summary with high risks, risks without owner, and overdue reviews.
+- The API and the MCP tools return `score`, `level`, `target_score`, `target_level`, and
+  `owner_name` as read-only fields. They filter risks by `status`, `treatment`, and
+  `owner_member_id`. The organisation returns its `risk_scale`, which cannot be changed there.
+- Migration: severity (0 to 5) became the impact, rounded; 0 became "not rated". `probability`
+  and `estimated_cost` were renamed to `events_per_year` and `cost_per_event`. The status
+  "mitigated" became "closed" with the treatment "reduce", "accepted" became "closed" with
+  "accept".
 
 ## Keys
 

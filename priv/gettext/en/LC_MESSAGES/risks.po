@@ -75,6 +75,10 @@ msgstr "Assessed"
 msgid "State:closed"
 msgstr "Closed"
 
+#, elixir-autogen, elixir-format
+msgid "State:in_treatment"
+msgstr "In treatment"
+
 #: lib/threat_shield_web/components/labels.ex:75
 #, elixir-autogen, elixir-format
 msgid "State:identified"

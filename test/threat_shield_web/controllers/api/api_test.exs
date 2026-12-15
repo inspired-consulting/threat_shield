@@ -64,6 +64,18 @@ defmodule ThreatShieldWeb.ApiTest do
     dispatch(conn, @endpoint, method, "/api/v1" <> path, body && Jason.encode!(body))
   end
 
+  defp scale_params(limits) do
+    level = fn i -> %{"name" => "Level #{i}", "description" => "Text #{i}"} end
+    levels = Map.new(0..4, &{to_string(&1), level.(&1 + 1)})
+
+    %{
+      "likelihood" => levels,
+      "impact" => levels,
+      "medium_from" => limits[:medium_from],
+      "high_from" => limits[:high_from]
+    }
+  end
+
   defp parent("risks", ids), do: %{threat_id: ids["threats"]}
   defp parent("mitigations", ids), do: %{risk_id: ids["risks"]}
   defp parent(_kind, _ids), do: %{}
@@ -155,7 +167,7 @@ defmodule ThreatShieldWeb.ApiTest do
       foreign_ids: foreign_ids
     } do
       asset_fixture(user, organisation)
-      risk_fixture(user, ids["threats"], %{status: :accepted})
+      risk_fixture(user, ids["threats"], %{status: :closed, treatment: :accept})
 
       total = fn path -> json_response(request(secret, :get, path), 200)["total"] end
 
@@ -163,7 +175,8 @@ defmodule ThreatShieldWeb.ApiTest do
       assert total.("/assets?component_id=#{ids["components"]}") == 1
       assert total.("/assets?component_id=#{foreign_ids["components"]}") == 0
       assert total.("/threats?asset_id=#{ids["assets"]}&component_id=#{ids["components"]}") == 1
-      assert total.("/risks?status=accepted&threat_id=#{ids["threats"]}") == 1
+      assert total.("/risks?status=closed&treatment=accept&threat_id=#{ids["threats"]}") == 1
+      assert total.("/risks?treatment=reduce") == 0
       assert total.("/mitigations?risk_id=#{ids["risks"]}&status=open") == 1
     end
 
@@ -281,12 +294,13 @@ defmodule ThreatShieldWeb.ApiTest do
       ids: ids,
       foreign_ids: foreign_ids
     } do
-      body = %{id: 1, organisation_id: 1, threat_id: foreign_ids["threats"], severity: 2}
+      body = %{id: 1, organisation_id: 1, threat_id: foreign_ids["threats"], impact: 2, score: 9}
       data = json_response(request(secret, :patch, "/risks/#{ids["risks"]}", body), 200)["data"]
 
       assert data["id"] == ids["risks"]
       assert data["threat_id"] == ids["threats"]
-      assert data["severity"] == 2.0
+      assert data["impact"] == 2
+      assert data["score"] == nil
     end
 
     test "a list of links replaces the links",
@@ -376,15 +390,67 @@ defmodule ThreatShieldWeb.ApiTest do
                json_response(conn, 200)["data"]
     end
 
-    test "the owner of an asset must be a member of the organisation",
+    test "the owner of an asset or a risk must be a member of the organisation",
          %{secret: secret, ids: ids} do
       other = organisation_fixture(user_fixture())
       stranger = Repo.get_by!(Membership, organisation_id: other.id)
 
-      for id <- [stranger.id, "x", 99_999_999_999_999_999_999] do
-        conn = request(secret, :patch, "/assets/#{ids["assets"]}", %{owner_member_id: id})
+      for kind <- ~w(assets risks), id <- [stranger.id, "x", 99_999_999_999_999_999_999] do
+        conn = request(secret, :patch, "/#{kind}/#{ids[kind]}", %{owner_member_id: id})
         assert error(conn, 422)["fields"] == %{"owner_member_id" => ["is not a member"]}
       end
+    end
+
+    test "rating of a risk on the scale of the organisation",
+         %{secret: secret, ids: ids, user: user, organisation: organisation} do
+      scale = json_response(request(secret, :get, "/organisation"), 200)["data"]["risk_scale"]
+      assert %{"medium_from" => 5, "high_from" => 10} = scale
+      assert [%{"name" => "Rare"} | _] = scale["likelihood"]
+      assert length(scale["impact"]) == 5
+
+      path = "/risks/#{ids["risks"]}"
+
+      body = %{
+        likelihood: 3,
+        impact: 4,
+        target_likelihood: 2,
+        target_impact: 2,
+        treatment: "reduce",
+        status: "in_treatment",
+        rating_reason: "Often seen",
+        next_review: "2027-01-31"
+      }
+
+      data = json_response(request(secret, :patch, path, body), 200)["data"]
+
+      assert %{
+               "score" => 12,
+               "level" => "high",
+               "target_score" => 4,
+               "target_level" => "low",
+               "treatment" => "reduce",
+               "status" => "in_treatment",
+               "owner_name" => nil
+             } = data
+
+      # The organisation changes its limits; the rating stays, the level changes.
+      {:ok, _} =
+        ThreatShield.Organisations.update_risk_scale(user, organisation.id, %{
+          "risk_scale" => scale_params(medium_from: 4, high_from: 13)
+        })
+
+      data = json_response(request(secret, :get, path), 200)["data"]
+      assert %{"score" => 12, "level" => "medium", "target_level" => "medium"} = data
+
+      for {field, value} <- [likelihood: 6, impact: 0, treatment: "ignore", status: "accepted"] do
+        conn = request(secret, :patch, path, %{field => value})
+        assert error(conn, 422)["fields"] == %{to_string(field) => ["is invalid"]}
+      end
+
+      body = Map.merge(body, %{threat_id: ids["threats"], name: "N", description: "D"})
+
+      assert json_response(request(secret, :post, "/risks", body), 201)["data"]["level"] ==
+               "medium"
     end
 
     test "attributes of a component", %{secret: secret, ids: ids} do

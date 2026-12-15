@@ -13,8 +13,8 @@ defmodule ThreatShield.RisksFixtures do
       |> Enum.into(%{
         name: "some name",
         description: "some description",
-        estimated_cost: 42,
-        probability: 120.5
+        cost_per_event: 42,
+        events_per_year: 120.5
       })
 
     {:ok, risk} = ThreatShield.Risks.create_risk(user, threat_id, attrs)

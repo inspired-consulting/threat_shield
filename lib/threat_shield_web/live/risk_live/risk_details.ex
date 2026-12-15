@@ -3,7 +3,9 @@ defmodule ThreatShieldWeb.RiskLive.RiskDetails do
 
   alias ThreatShield.Threats.Threat
   alias ThreatShield.Risks
-  alias ThreatShield.Risks.Risk
+  alias ThreatShield.Owner
+  alias ThreatShield.Review
+  alias ThreatShield.Risks.{Risk, RiskScale}
   alias ThreatShield.Mitigations.Mitigation
   import ThreatShieldWeb.ScopeUrlBinding
 
@@ -34,12 +36,59 @@ defmodule ThreatShieldWeb.RiskLive.RiskDetails do
     |> assign(risk: risk)
     |> assign(threat: threat)
     |> assign(organisation: organisation)
+    |> assign(scale: RiskScale.of(organisation))
     |> assign(membership: scope.membership)
     |> assign(scope: scope)
     |> assign(origin: risk_scope_to_url(scope, risk))
     |> add_breadcrumbs(url)
     |> apply_action(socket.assigns.live_action, params)
     |> noreply()
+  end
+
+  # A rating as a badge and a text, for example "12 (high): likelihood 3 Possible, impact 4 Major"
+  attr :risk, :any, required: true
+  attr :scale, :any, required: true
+  attr :target, :boolean, required: true
+
+  defp rating_text(assigns) do
+    %{risk: risk, scale: scale, target: target} = assigns
+
+    {likelihood, impact} =
+      if target,
+        do: {risk.target_likelihood, risk.target_impact},
+        else: {risk.likelihood, risk.impact}
+
+    text =
+      [
+        likelihood &&
+          dgettext("risks", "likelihood") <>
+            " #{likelihood} " <> RiskScale.level(scale, :likelihood, likelihood).name,
+        impact &&
+          dgettext("risks", "impact") <>
+            " #{impact} " <> RiskScale.level(scale, :impact, impact).name
+      ]
+      |> Enum.filter(&is_binary/1)
+      |> Enum.join(", ")
+
+    score = RiskScale.score(likelihood, impact)
+
+    assigns =
+      assign(assigns,
+        text: text,
+        level: RiskScale.risk_level_label(RiskScale.risk_level(scale, score))
+      )
+
+    ~H"""
+    <p class="flex items-center gap-2">
+      <.risk_level_badge
+        risk={@risk}
+        scale={@scale}
+        target={@target}
+        size_classes="w-8 h-8 leading-7"
+      />
+      <span>{@level}<span :if={@text != ""}>: {@text}</span></span>
+    </p>
+    """
   end
 
   defp apply_action(socket, :edit_risk, _params) do

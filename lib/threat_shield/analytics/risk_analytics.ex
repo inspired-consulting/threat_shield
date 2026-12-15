@@ -1,61 +1,60 @@
 defmodule ThreatShield.Analytics.RiskAnalytics do
-  alias ThreatShield.Risks.Risk
-
   @moduledoc """
-  This module provides analytics functions for risks.
+  Figures of a list of risks for the risk board.
   """
 
-  def sum_up_risk_costs(risks) do
+  alias ThreatShield.Risks.Risk
+
+  @doc """
+  The sum of the expected costs per year, of all risks or of the risks with one of the statuses.
+  """
+  def sum_costs(risks),
+    do: risks |> Enum.map(&Risk.cost_per_year/1) |> Enum.reject(&is_nil/1) |> Enum.sum()
+
+  def sum_costs(risks, statuses) when is_list(statuses),
+    do: risks |> Enum.filter(&(&1.status in statuses)) |> sum_costs()
+
+  @doc """
+  The rated risks with the highest current score first.
+  """
+  def top_by_score(risks, count \\ 10) do
     risks
-    |> Enum.filter(&(Risk.estimated_risk_cost(&1) != nil))
-    |> Enum.reduce(0, fn risk, acc ->
-      acc + Risk.estimated_risk_cost(risk)
+    |> Enum.filter(&Risk.score/1)
+    |> Enum.sort_by(&{-Risk.score(&1), &1.name})
+    |> Enum.take(count)
+  end
+
+  @doc """
+  The risks with a cost estimate, the highest expected cost per year first.
+  """
+  def top_by_cost(risks, count \\ 10) do
+    risks
+    |> Enum.filter(&Risk.cost_per_year/1)
+    |> Enum.sort_by(&{-Risk.cost_per_year(&1), &1.name})
+    |> Enum.take(count)
+  end
+
+  @doc """
+  The rated risks by the cell of the matrix: `%{{likelihood, impact} => risks}`. With
+  `:target`, by the target rating.
+  """
+  def matrix(risks, rating \\ :current) do
+    risks
+    |> Enum.map(&{rating(&1, rating), &1})
+    |> Enum.filter(fn {{likelihood, impact}, _risk} -> likelihood && impact end)
+    |> Enum.group_by(fn {cell, _risk} -> cell end, fn {_cell, risk} -> risk end)
+  end
+
+  @doc """
+  The number of risks without a complete rating.
+  """
+  def count_unrated(risks, rating \\ :current) do
+    Enum.count(risks, fn risk ->
+      {likelihood, impact} = rating(risk, rating)
+      is_nil(likelihood) or is_nil(impact)
     end)
   end
 
-  def sum_up_risk_costs(risks, status) when is_atom(status) do
-    risks
-    |> Enum.filter(fn risk -> risk.status == status end)
-    |> sum_up_risk_costs()
-  end
-
-  def sum_up_risk_costs(risks, states) when is_list(states) do
-    risks
-    |> Enum.filter(fn risk -> Enum.member?(states, risk.status) end)
-    |> sum_up_risk_costs()
-  end
-
-  def top_10_severity(risks) do
-    risks
-    |> Enum.sort_by(& &1.severity)
-    |> Enum.reverse()
-    |> Enum.take(10)
-  end
-
-  def top_10_risk_costs(risks) do
-    risks
-    |> Enum.filter(&(Risk.estimated_risk_cost(&1) != nil))
-    |> Enum.sort_by(fn risk -> Risk.estimated_risk_cost(risk) end)
-    |> Enum.reverse()
-    |> Enum.take(10)
-  end
-
-  def max_cost(risks) do
-    risks
-    |> Enum.filter(&(Risk.estimated_risk_cost(&1) != nil))
-    |> Enum.map(&Risk.estimated_risk_cost/1)
-    |> max_value()
-  end
-
-  def max_frequency(risks) do
-    risks
-    |> Enum.map(&Risk.frequency_per_year/1)
-    |> max_value()
-  end
-
-  # internal
-
-  defp max_value(values) do
-    Enum.max(values, &>=/2, fn -> 0 end)
-  end
+  defp rating(%Risk{} = risk, :current), do: {risk.likelihood, risk.impact}
+  defp rating(%Risk{} = risk, :target), do: {risk.target_likelihood, risk.target_impact}
 end

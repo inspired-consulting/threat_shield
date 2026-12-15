@@ -41,7 +41,10 @@
       <p>{dgettext("assets", "Last")}: {@asset.last_review || "-"}</p>
       <p>
         {dgettext("assets", "Next")}: {@asset.next_review || "-"}
-        <span :if={Asset.review_due?(@asset, Date.utc_today())} class="text-red-700 font-semibold">
+        <span
+          :if={ThreatShield.Review.due?(@asset, Date.utc_today())}
+          class="text-red-700 font-semibold"
+        >
           {dgettext("assets", "overdue")}
         </span>
       </p>

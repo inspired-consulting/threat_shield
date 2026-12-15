@@ -85,8 +85,8 @@ defmodule ThreatShieldWeb.Labels do
     [
       identified: dgettext("risks", "State:identified"),
       assessed: dgettext("risks", "State:assessed"),
-      mitigated: dgettext("risks", "State:mitigated"),
-      accepted: dgettext("risks", "State:accepted")
+      in_treatment: dgettext("risks", "State:in_treatment"),
+      closed: dgettext("risks", "State:closed")
     ]
   end
 

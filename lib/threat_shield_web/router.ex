@@ -146,6 +146,7 @@ defmodule ThreatShieldWeb.Router do
       live "/organisations/:org_id/members/new", MembersLive.Index, :new_invite
 
       live "/organisations/:org_id/risk-board", RiskLive.RiskBoard, :show
+      live "/organisations/:org_id/risk-scale", RiskLive.RiskScaleLive, :show
 
       # Components
 

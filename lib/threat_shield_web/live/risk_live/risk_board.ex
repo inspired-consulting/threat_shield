@@ -1,15 +1,16 @@
 defmodule ThreatShieldWeb.RiskLive.RiskBoard do
   use ThreatShieldWeb, :live_view
 
-  alias ThreatShield.Accounts.Organisation
   alias ThreatShield.{Risks, Threats, Mitigations, Members}
-  alias ThreatShield.Risks.Risk
+  alias ThreatShield.Owner
+  alias ThreatShield.Review
+  alias ThreatShield.Risks.{Risk, RiskScale}
 
   import ThreatShield.Analytics.RiskAnalytics
   import ThreatShieldWeb.Helpers
   use Gettext, backend: ThreatShieldWeb.Gettext
   import ThreatShieldWeb.Icons
-  import ThreatShieldWeb.InfoVis
+  import ThreatShieldWeb.Labels, only: [risk_status_label: 1]
 
   @moduledoc """
   See an overview of all risks in the organisation.
@@ -33,8 +34,30 @@ defmodule ThreatShieldWeb.RiskLive.RiskBoard do
     </section>
 
     <section class="mx-2 lg:mx-auto lg:px-4 mt-4 flex flex-wrap gap-4 justify-center ">
-      <div class="none md:block px-6 py-6 bg-white rounded-lg shadow">
-        <.risk_quadrants risk_model={@risk_model} size={700} show_labels={true} />
+      <div class="px-6 py-6 bg-white rounded-lg shadow">
+        <.risk_matrix
+          id="risk_matrix_current"
+          title={dgettext("risks", "Current risks")}
+          cells={matrix(@risks)}
+          scale={@scale}
+          unrated={count_unrated(@risks)}
+          link={&link_to(&1, @organisation)}
+        />
+      </div>
+      <div class="px-6 py-6 bg-white rounded-lg shadow">
+        <.risk_matrix
+          id="risk_matrix_target"
+          title={dgettext("risks", "Target risks after the treatment")}
+          cells={matrix(@risks, :target)}
+          scale={@scale}
+          unrated={count_unrated(@risks, :target)}
+          link={&link_to(&1, @organisation)}
+        />
+        <p class="mt-4 px-2 text-sm">
+          <.link navigate={~p"/organisations/#{@organisation.id}/risk-scale"} class="underline">
+            {dgettext("risks", "Risk scale")}
+          </.link>
+        </p>
       </div>
 
       <div class="px-4 pt-4 bg-white rounded-lg shadow" id="risks_by_status" phx-update="ignore">
@@ -80,17 +103,17 @@ defmodule ThreatShieldWeb.RiskLive.RiskBoard do
       </div>
 
       <div class="px-6 py-6 bg-white rounded-lg shadow">
-        <h2 class="px-2 font-semibold">{dgettext("risks", "Top 10 risks by severity")}</h2>
+        <h2 class="px-2 font-semibold">{dgettext("risks", "Top 10 risks by score")}</h2>
         <table class="mt-2 w-full">
           <tr
-            :for={risk <- @top_10_severity}
+            :for={risk <- top_by_score(@risks)}
             phx-click="risk-selected"
             phx-value-risk-id={risk.id}
             class="cursor-pointer hover:bg-gray-100"
           >
             <td class="pl-2 leading-1">{risk.name}</td>
             <td class="pl-8 py-1">
-              <.criticality_badge value={risk.severity} title={dgettext("risks", "Severity")} />
+              <.risk_level_badge risk={risk} scale={@scale} />
             </td>
           </tr>
         </table>
@@ -100,14 +123,14 @@ defmodule ThreatShieldWeb.RiskLive.RiskBoard do
         <h2 class="px-2 font-semibold">{dgettext("risks", "Top 10 risks by costs")}</h2>
         <table class="mt-2 w-full">
           <tr
-            :for={risk <- @top_10_costs}
+            :for={risk <- top_by_cost(@risks)}
             phx-click="risk-selected"
             phx-value-risk-id={risk.id}
             class="cursor-pointer hover:bg-gray-100"
           >
             <td class="pl-2 leading-1">{risk.name}</td>
             <td class="px-4 py-2 text-end">
-              {risk_cost(risk) |> format_monetary_amount()}
+              {risk |> Risk.cost_per_year() |> format_monetary_amount()}
             </td>
           </tr>
         </table>
@@ -126,10 +149,8 @@ defmodule ThreatShieldWeb.RiskLive.RiskBoard do
 
     socket
     |> assign(:organisation, organisation)
+    |> assign(:scale, RiskScale.of(organisation))
     |> assign(:risks, risks)
-    |> assign(:risk_model, risk_model(risks, organisation))
-    |> assign(:top_10_severity, top_10_severity(risks))
-    |> assign(:top_10_costs, top_10_risk_costs(risks))
     |> assign(:risks_by_status, risks_by_status(risks))
     |> assign(:mitigations_by_status, mitigations_by_status(mitigations))
     |> assign(:summary, summary(organisation, risks))
@@ -153,7 +174,7 @@ defmodule ThreatShieldWeb.RiskLive.RiskBoard do
   # internal
 
   defp risks_by_status(risks) do
-    groups = %{identified: 0, assessed: 0, mitigated: 0, accepted: 0}
+    groups = Map.new(Risk.statuses(), &{&1, 0})
 
     groups =
       risks
@@ -162,14 +183,9 @@ defmodule ThreatShieldWeb.RiskLive.RiskBoard do
       end)
 
     %{
-      labels: [
-        dgettext("risks", "State:identified"),
-        dgettext("risks", "State:assessed"),
-        dgettext("risks", "State:mitigated"),
-        dgettext("risks", "State:accepted")
-      ],
-      data: [groups[:identified], groups[:assessed], groups[:mitigated], groups[:accepted]],
-      colors: ["#E23D47", "#E89E2E", "#59CE56", "#3664B7"]
+      labels: Enum.map(Risk.statuses(), &risk_status_label/1),
+      data: Enum.map(Risk.statuses(), &groups[&1]),
+      colors: ["#E23D47", "#E89E2E", "#CA8A04", "#59CE56"]
     }
   end
 
@@ -214,9 +230,8 @@ defmodule ThreatShieldWeb.RiskLive.RiskBoard do
   end
 
   defp summary(organisation, risks) do
-    total_cost = sum_up_risk_costs(risks)
-    mitigated_cost = sum_up_risk_costs(risks, :mitigated)
-    unmitigated_cost = sum_up_risk_costs(risks, [:identified, :assessed, :accepted])
+    today = Date.utc_today()
+    open = Risk.statuses() -- [:closed]
 
     [
       %{
@@ -225,69 +240,29 @@ defmodule ThreatShieldWeb.RiskLive.RiskBoard do
       },
       %{label: dgettext("common", "Number of risks"), value: Enum.count(risks)},
       %{
+        label: dgettext("risks", "High risks"),
+        value: Enum.count(risks, &(Risk.level(&1, RiskScale.of(organisation)) == :high))
+      },
+      %{
+        label: dgettext("risks", "Risks without owner"),
+        value: Enum.count(risks, &is_nil(Owner.label(&1)))
+      },
+      %{
+        label: dgettext("risks", "Overdue reviews"),
+        value: Enum.count(risks, &Review.due?(&1, today))
+      },
+      %{
         label: dgettext("common", "Number of mitigations"),
         value: Mitigations.count_all_mitigations(organisation)
       },
       %{
-        label: dgettext("common", "Total risk costs"),
-        value: format_monetary_amount(total_cost)
+        label: dgettext("risks", "Expected costs per year of open risks"),
+        value: format_monetary_amount(sum_costs(risks, open))
       },
       %{
-        label: dgettext("common", "Unmitigated risk costs"),
-        value: format_monetary_amount(unmitigated_cost)
-      },
-      %{
-        label: dgettext("common", "Mitigated risk costs"),
-        value: format_monetary_amount(mitigated_cost)
+        label: dgettext("risks", "Expected costs per year of all risks"),
+        value: format_monetary_amount(sum_costs(risks))
       }
     ]
-  end
-
-  defp risk_model([], _organisation), do: []
-
-  defp risk_model(risks, %Organisation{} = organisation) when is_list(risks) do
-    max_cost = max_cost(risks)
-
-    max_frequency = max_frequency(risks)
-
-    risks
-    |> Enum.sort_by(&Risk.severity/1)
-    |> Enum.map(fn risk ->
-      %{
-        id: risk.id,
-        name: risk.name,
-        cost: normalized_risk_cost(risk, max_cost),
-        frequency: normalized_risk_frequency(risk, max_frequency),
-        severity: normalized_risk_severity(risk),
-        color: color_code_for_criticality(risk.severity, 0.7),
-        cost_label: format_monetary_amount(risk_cost(risk)),
-        frequency_label: format_number(risk.probability),
-        severity_label: format_number(risk.severity),
-        link: link_to(risk, organisation)
-      }
-    end)
-  end
-
-  defp risk_cost(%Risk{} = risk), do: Risk.estimated_risk_cost(risk)
-
-  defp normalized_risk_cost(%Risk{} = risk, max_cost) do
-    case Risk.estimated_risk_cost(risk) do
-      nil -> 0.05
-      cost -> 0.1 + cost / max_cost
-    end
-  end
-
-  defp normalized_risk_frequency(%Risk{} = risk, max_frequency) do
-    case risk.probability do
-      nil -> 0.015
-      frequency -> 0.02 + frequency / max_frequency * 0.9
-    end
-  end
-
-  defp normalized_risk_severity(%Risk{} = risk, max_severity \\ 5.0) do
-    case risk.severity do
-      nil -> 0.015
-      severity -> severity / max_severity
-    end
   end
 end

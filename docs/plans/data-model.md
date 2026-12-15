@@ -1,8 +1,8 @@
 # Plan: new data model
 
 **Status:** in progress. Done: step 1 ([demo data](../specs/demo-data.md)), step 2
-(components instead of systems), step 3 (keys), step 4 (component tree), step 5 (links), and
-step 6 (assets). Last updated 2026-12-15.
+(components instead of systems), step 3 (keys), step 4 (component tree), step 5 (links),
+step 6 (assets), and step 7 (risks). Last updated 2026-12-15.
 
 The goal is a model that describes real systems and the risk management of an organisation,
 without entering things twice. It covers the issues #186, #187, #188, #190, #191, and #200, and
@@ -37,16 +37,10 @@ Organisation
 - **Key:** built, see [Data model](../specs/data-model.md). Moving a component does not change its
   key. Systems and their parts share one numbering.
 - **Component tree:** built, see [Data model](../specs/data-model.md).
-- **Rating:** likelihood and impact, each from 1 to 5. The risk level is calculated from both.
-  An organisation can change the names and descriptions of the levels, and the limits between
-  low, medium, and high.
+- **Rating:** built, see [Data model](../specs/data-model.md).
 - **Assets:** built, see [Data model](../specs/data-model.md).
-- **Risk status:** identified, assessed, in treatment, closed. **Treatment:** reduce, avoid,
-  share, accept.
-- **Cost estimate:** cost per event and events per year, both optional. It does not change the
-  risk level.
-- **Owner:** built for assets, see [ADR 0006](../adr/0006-owner-as-member-or-text.md). Risks and
-  mitigations use `ThreatShield.Owner` in the same way.
+- **Owner:** built for assets and risks, see [ADR 0006](../adr/0006-owner-as-member-or-text.md).
+  Mitigations use `ThreatShield.Owner` in the same way.
 
 ## Steps
 
@@ -54,8 +48,6 @@ Each step is one PR that can be tested in the running app. It includes the pages
 prompts, the Excel export, the API with its documentation, the MCP tools, and tests with a
 second organisation and a viewer.
 
-7. **Risks.** Scale of the organisation, current and target rating, treatment, status, owner,
-   and reviews. The risk board shows a matrix.
 8. **Mitigations.** Links to several risks, due date, and owner. `is_implemented` is removed,
    because the status says the same.
 
@@ -75,6 +67,6 @@ Every step extends the spec [Data model](../specs/data-model.md).
 |-----------------------------------------------------------|-----------------------------------------|
 | Are assets only information, and components the technology? | Yes                                   |
 | Must a risk name the affected components itself?          | Not now, it uses the links of the threat |
-| Is a scale with exactly five levels enough?               | Yes, a variable size makes the limits and the matrix harder |
-| Do we keep the cost estimate?                             | Yes, as optional fields                 |
+| Is a scale with exactly five levels enough?               | Yes, built so                           |
+| Do we keep the cost estimate?                             | Yes, built as optional fields           |
 | Can an organisation define its own classification levels? | Not now, the four fixed levels are built |

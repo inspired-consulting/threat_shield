@@ -154,10 +154,19 @@ defmodule ThreatShield.DemoData do
        {%{
           name: "Theft of customer data",
           description: "The customer data is stolen and offered for sale.",
-          severity: 5.0,
-          probability: 0.2,
-          estimated_cost: 500_000,
-          status: :assessed
+          likelihood: 2,
+          impact: 5,
+          target_likelihood: 1,
+          target_impact: 5,
+          rating_reason:
+            "The search is public, but the shop uses a framework with safe defaults.",
+          treatment: :reduce,
+          status: :in_treatment,
+          cost_per_event: 500_000,
+          events_per_year: 0.2,
+          owner: :editor,
+          last_review: ~D[2026-10-01],
+          next_review: ~D[2027-04-01]
         },
         [
           %{
@@ -182,10 +191,15 @@ defmodule ThreatShield.DemoData do
        {%{
           name: "Orders in the name of customers",
           description: "Attackers order goods with the stored payment data.",
-          severity: 3.0,
-          probability: 12.0,
-          estimated_cost: 2_000,
-          status: :mitigated
+          likelihood: 2,
+          impact: 2,
+          target_likelihood: 2,
+          target_impact: 2,
+          treatment: :reduce,
+          status: :closed,
+          cost_per_event: 2_000,
+          events_per_year: 12.0,
+          owner_text: "Head of customer service"
         },
         [
           %{
@@ -208,10 +222,17 @@ defmodule ThreatShield.DemoData do
        {%{
           name: "No shipping for several days",
           description: "Orders cannot be packed until the systems are restored.",
-          severity: 4.0,
-          probability: 0.5,
-          estimated_cost: 120_000,
-          status: :assessed
+          likelihood: 3,
+          impact: 4,
+          target_likelihood: 3,
+          target_impact: 2,
+          rating_reason: "Ransomware attacks on small retailers are common.",
+          treatment: :reduce,
+          status: :assessed,
+          cost_per_event: 120_000,
+          events_per_year: 0.5,
+          owner_text: "IT service provider",
+          next_review: ~D[2026-11-01]
         },
         [
           %{
@@ -223,10 +244,15 @@ defmodule ThreatShield.DemoData do
        {%{
           name: "Wrong stock after the restore",
           description: "The backup is older than the last changes, so the numbers are wrong.",
-          severity: 2.0,
-          probability: 0.5,
-          estimated_cost: 8_000,
-          status: :accepted
+          likelihood: 3,
+          impact: 2,
+          target_likelihood: 3,
+          target_impact: 2,
+          treatment: :accept,
+          status: :closed,
+          cost_per_event: 8_000,
+          events_per_year: 0.5,
+          owner: :owner
         }, []}
      ]},
     {[], [:contracts],
@@ -316,6 +342,7 @@ defmodule ThreatShield.DemoData do
         {role,
          Repo.insert!(%Membership{organisation: organisation, user: users[role], role: role})}
       end)
+      |> Map.put(:owner, Repo.get_by!(Membership, organisation_id: organisation.id, role: :owner))
 
     components =
       Enum.reduce(@components, %{}, fn {name, {parent, attrs}}, ids ->
@@ -345,12 +372,14 @@ defmodule ThreatShield.DemoData do
         })
 
       {:ok, threat} = Threats.create_threat(owner, organisation, attrs, auto_key: true)
-      create_risks(owner, threat, risks)
+      create_risks(owner, threat, risks, members)
     end
   end
 
-  defp create_risks(owner, threat, risks) do
+  defp create_risks(owner, threat, risks, members) do
     for {attrs, mitigations} <- risks do
+      {owner_role, attrs} = Map.pop(attrs, :owner)
+      attrs = Map.put(attrs, :owner_member_id, if(owner_role, do: members[owner_role].id))
       {:ok, risk} = Risks.create_risk(owner, threat.id, attrs, auto_key: true)
 
       for attrs <- mitigations do

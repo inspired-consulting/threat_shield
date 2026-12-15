@@ -1,6 +1,10 @@
 defmodule ThreatShieldWeb.RiskLive.RisksList do
   use ThreatShieldWeb, :live_component
 
+  alias ThreatShield.Owner
+  alias ThreatShield.Review
+  alias ThreatShield.Risks.{Risk, RiskScale}
+
   alias ThreatShield.AI
   alias ThreatShield.Scope
   alias ThreatShieldWeb.AiSuggestions
@@ -67,7 +71,19 @@ defmodule ThreatShieldWeb.RiskLive.RisksList do
           </:col>
           <:col :let={risk}>{risk.description}</:col>
           <:col :let={risk}>
-            <.criticality_badge value={risk.severity} title={dgettext("risks", "Severity")} />
+            <p>{Risk.treatment_label(risk.treatment)}</p>
+            <p class="text-gray-500 text-xs">
+              {Owner.label(risk) || dgettext("risks", "no owner")}
+            </p>
+            <p :if={Review.due?(risk, @today)} class="text-red-700 text-xs font-semibold">
+              {dgettext("risks", "review overdue")}
+            </p>
+          </:col>
+          <:col :let={risk}>
+            <.risk_level_badge risk={risk} scale={@scale} />
+          </:col>
+          <:col :let={risk}>
+            <.risk_level_badge risk={risk} scale={@scale} target size_classes="w-8 h-8 leading-7" />
           </:col>
         </.stacked_list>
 
@@ -96,6 +112,8 @@ defmodule ThreatShieldWeb.RiskLive.RisksList do
   def update(assigns, socket) do
     socket
     |> assign(assigns)
+    |> assign(today: Date.utc_today())
+    |> then(&assign(&1, scale: RiskScale.of(&1.assigns.scope.organisation)))
     |> ok()
   end
 

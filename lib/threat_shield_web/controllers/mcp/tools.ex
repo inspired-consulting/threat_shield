@@ -65,8 +65,9 @@ defmodule ThreatShieldWeb.Mcp.Tools do
     %{
       title: "Read the organisation",
       description:
-        "Returns the name, the location, the attributes, and the members of the organisation. " <>
-          "The id of a member is the value for owner_member_id.",
+        "Returns the name, the location, the attributes, the members, and the risk scale of " <>
+          "the organisation. The id of a member is the value for owner_member_id. The risk " <>
+          "scale names the levels 1 to 5 of likelihood and impact.",
       inputSchema: %{type: "object", properties: %{}, additionalProperties: false},
       annotations: %{readOnlyHint: true, openWorldHint: false}
     }

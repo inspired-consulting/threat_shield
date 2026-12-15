@@ -92,7 +92,10 @@ defmodule ThreatShieldWeb.AssetLive.AssetsList do
           <:col :let={asset}>
             <p>{Asset.classification_label(asset.classification)}</p>
             <p class="text-gray-500 text-xs">{Owner.label(asset)}</p>
-            <p :if={Asset.review_due?(asset, @today)} class="text-red-700 text-xs font-semibold">
+            <p
+              :if={ThreatShield.Review.due?(asset, @today)}
+              class="text-red-700 text-xs font-semibold"
+            >
               {dgettext("assets", "review overdue")}
             </p>
           </:col>

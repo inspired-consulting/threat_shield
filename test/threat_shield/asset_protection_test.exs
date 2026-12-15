@@ -32,9 +32,9 @@ defmodule ThreatShield.AssetProtectionTest do
   test "a review is due after the date of the next review" do
     asset = %Asset{next_review: ~D[2026-12-01]}
 
-    refute Asset.review_due?(asset, ~D[2026-12-01])
-    assert Asset.review_due?(asset, ~D[2026-12-02])
-    refute Asset.review_due?(%Asset{}, ~D[2026-12-02])
+    refute ThreatShield.Review.due?(asset, ~D[2026-12-01])
+    assert ThreatShield.Review.due?(asset, ~D[2026-12-02])
+    refute ThreatShield.Review.due?(%Asset{}, ~D[2026-12-02])
   end
 
   test "create and update save the new fields", %{user: user, organisation: organisation} do
