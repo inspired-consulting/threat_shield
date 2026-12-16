@@ -7,6 +7,9 @@ defmodule ThreatShield.Risks.RiskScale do
   low, a score below `high_from` is medium, and the rest is high. The scale changes only the
   names and the limits; the ratings of the risks stay as they are.
 
+  `accept_up_to` is the highest risk level that may be accepted, see
+  `ThreatShield.Risks.accept_risk/3`.
+
   An organisation without its own scale uses `default/0`.
   """
   use Ecto.Schema
@@ -15,6 +18,7 @@ defmodule ThreatShield.Risks.RiskScale do
 
   @levels 1..5
   @max_score 25
+  @risk_levels [:low, :medium, :high]
 
   defmodule Level do
     @moduledoc "One level of likelihood or impact."
@@ -42,14 +46,15 @@ defmodule ThreatShield.Risks.RiskScale do
     embeds_many :impact, Level, on_replace: :delete
     field :medium_from, :integer
     field :high_from, :integer
+    field :accept_up_to, Ecto.Enum, values: @risk_levels, default: :medium
   end
 
   def changeset(scale, attrs) do
     scale
-    |> cast(attrs, [:medium_from, :high_from])
+    |> cast(attrs, [:medium_from, :high_from, :accept_up_to])
     |> cast_embed(:likelihood, required: true)
     |> cast_embed(:impact, required: true)
-    |> validate_required([:medium_from, :high_from])
+    |> validate_required([:medium_from, :high_from, :accept_up_to])
     |> validate_number(:medium_from, greater_than: 1)
     |> validate_number(:high_from, less_than_or_equal_to: @max_score)
     |> validate_limits()
@@ -102,7 +107,8 @@ defmodule ThreatShield.Risks.RiskScale do
         )
       ],
       medium_from: 5,
-      high_from: 10
+      high_from: 10,
+      accept_up_to: :medium
     }
   end
 
@@ -136,7 +142,17 @@ defmodule ThreatShield.Risks.RiskScale do
     end
   end
 
-  def risk_levels(), do: [:low, :medium, :high]
+  def risk_levels(), do: @risk_levels
+
+  @doc """
+  Whether a risk of the level may be accepted on the scale. A risk without a level may not.
+  """
+  def acceptable?(%__MODULE__{accept_up_to: limit}, level) when level in @risk_levels do
+    index = &Enum.find_index(@risk_levels, fn l -> l == &1 end)
+    index.(level) <= index.(limit || :medium)
+  end
+
+  def acceptable?(_scale, _level), do: false
 
   def risk_level_label(:low), do: dgettext("risks", "low")
   def risk_level_label(:medium), do: dgettext("risks", "medium")
@@ -153,7 +169,8 @@ defmodule ThreatShield.Risks.RiskScale do
       likelihood: Enum.map(scale.likelihood, level),
       impact: Enum.map(scale.impact, level),
       medium_from: scale.medium_from,
-      high_from: scale.high_from
+      high_from: scale.high_from,
+      accept_up_to: scale.accept_up_to
     }
   end
 end

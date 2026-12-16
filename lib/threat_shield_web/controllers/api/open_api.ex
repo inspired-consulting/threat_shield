@@ -351,6 +351,12 @@ defmodule ThreatShieldWeb.Api.OpenApi do
       %{type: ["integer", "null"], readOnly: true, description: "#{text}, from 1 to 25"}
     end
 
+    # Owners accept a risk on its page. Clients can only read the acceptance.
+    accepted = fn type, format, text ->
+      %{type: [type, "null"], readOnly: true, description: text}
+      |> then(&if format, do: Map.put(&1, :format, format), else: &1)
+    end
+
     risk_level = fn text ->
       %{
         type: ["string", "null"],
@@ -384,7 +390,11 @@ defmodule ThreatShieldWeb.Api.OpenApi do
       "owner_text" => owner_text(),
       "owner_name" => owner_name(),
       "last_review" => optional("string", format: "date"),
-      "next_review" => optional("string", format: "date")
+      "next_review" => optional("string", format: "date"),
+      "accepted_by" => accepted.("string", nil, "The name of the member who accepted the risk"),
+      "accepted_at" => accepted.("string", "date-time", "When the risk was accepted"),
+      "acceptance_reason" => accepted.("string", nil, "Why the risk was accepted"),
+      "accepted_until" => accepted.("string", "date", "The last day of the acceptance")
     }
   end
 
@@ -418,7 +428,12 @@ defmodule ThreatShieldWeb.Api.OpenApi do
       "likelihood" => levels,
       "impact" => levels,
       "medium_from" => %{type: "integer", description: "The lowest score of the level medium"},
-      "high_from" => %{type: "integer", description: "The lowest score of the level high"}
+      "high_from" => %{type: "integer", description: "The lowest score of the level high"},
+      "accept_up_to" => %{
+        type: "string",
+        enum: RiskScale.risk_levels(),
+        description: "The highest risk level that may be accepted"
+      }
     })
     |> Map.merge(%{
       readOnly: true,

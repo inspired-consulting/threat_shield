@@ -38,6 +38,11 @@ defmodule ThreatShieldWeb.RiskLive.RiskScaleLive do
           {dgettext("risks", "low")}: 1 – {@scale.medium_from - 1}, {dgettext("risks", "medium")}: {@scale.medium_from} – {@scale.high_from -
             1}, {dgettext("risks", "high")}: {@scale.high_from} – 25
         </p>
+        <p class="mt-2">
+          {dgettext("risks", "Risks can be accepted up to the level")}: {RiskScale.risk_level_label(
+            @scale.accept_up_to
+          )}
+        </p>
         <div :for={{axis, title} <- axes()} class="mt-4">
           <h2 class="font-semibold">{title}</h2>
           <table class="mt-2">
@@ -72,6 +77,14 @@ defmodule ThreatShieldWeb.RiskLive.RiskScaleLive do
               min="2"
               max="25"
               label={dgettext("risks", "High from score")}
+            />
+            <.input
+              field={scale[:accept_up_to]}
+              type="select"
+              options={
+                for level <- RiskScale.risk_levels(), do: {RiskScale.risk_level_label(level), level}
+              }
+              label={dgettext("risks", "Risks can be accepted up to the level")}
             />
           </div>
           <div :for={{axis, title} <- axes()}>

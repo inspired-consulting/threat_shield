@@ -50,7 +50,7 @@ defmodule ThreatShieldWeb.Api.EntityJSON do
       @base ++
         ~w(threat_id status treatment likelihood impact target_likelihood target_impact
            rating_reason cost_per_event events_per_year owner_member_id owner_text
-           last_review next_review)a
+           last_review next_review accepted_by accepted_at acceptance_reason accepted_until)a
     )
     |> Map.merge(%{
       score: Risk.score(risk),

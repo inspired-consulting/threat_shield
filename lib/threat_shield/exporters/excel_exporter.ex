@@ -101,6 +101,14 @@ defmodule ThreatShield.Exporters.ExcelExporter do
       [title: "Target score", width: 14, content: &Risk.score(&1, :target)],
       [title: "Target level", width: 14, content: &level_name(Risk.level(&1, scale, :target))],
       [title: "Reason for the rating", width: 50, content: & &1.rating_reason],
+      [title: "Accepted by", width: 30, content: & &1.accepted_by],
+      [
+        title: "Accepted on",
+        width: 15,
+        content: &date(&1.accepted_at && DateTime.to_date(&1.accepted_at))
+      ],
+      [title: "Accepted until", width: 15, content: &date(&1.accepted_until)],
+      [title: "Reason for the acceptance", width: 50, content: & &1.acceptance_reason],
       [title: "Owner", width: 30, content: &Owner.label/1],
       [title: "Last review", width: 15, content: &date(&1.last_review)],
       [title: "Next review", width: 15, content: &date(&1.next_review)],

@@ -128,6 +128,23 @@ A risk belongs to one threat and applies to everything that its threat is linked
 - The API and the MCP tools return `score`, `level`, `target_score`, `target_level`, and
   `owner_name` as read-only fields. They filter risks by `status`, `treatment`, and
   `owner_member_id`. The organisation returns its `risk_scale`, which cannot be changed there.
+- **Acceptance** (#189): accepting a risk is a decision with a person, a time, a reason, and an
+  end date. On the page of a risk, an owner of the organisation (right `:accept_risk`) clicks
+  "Accept risk" and enters the reason and the last day. The risk gets the treatment "accept"
+  and the status "closed".
+  - Only rated risks can be accepted, and only up to the level that the risk scale allows
+    ("Risks can be accepted up to the level", default medium).
+  - The acceptance stores the membership and the name of the person. The name stays when the
+    member leaves the organisation.
+  - It ends when the rating, the treatment, or the status changes; a closed risk is then
+    reopened as "assessed". The owner can also withdraw it.
+  - After the end date, a job (`ThreatShield.Periodically`, every two hours) reopens the risk.
+    The page then shows that the acceptance has expired.
+  - "Closed" with the treatment "accept" is only possible through an acceptance. The form, the
+    API, and the MCP tools refuse it, and they cannot set the acceptance; they return it as
+    read-only fields (`accepted_by`, `accepted_at`, `acceptance_reason`, `accepted_until`).
+  - Migration: risks that were closed with "accept" had no acceptance, so they were reopened
+    as "assessed".
 - Migration: severity (0 to 5) became the impact, rounded; 0 became "not rated". `probability`
   and `estimated_cost` were renamed to `events_per_year` and `cost_per_event`. The status
   "mitigated" became "closed" with the treatment "reduce", "accepted" became "closed" with

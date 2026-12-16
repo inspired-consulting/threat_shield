@@ -39,6 +39,7 @@ defmodule ThreatShieldWeb.RiskLive.RiskDetails do
     |> assign(membership: scope.membership)
     |> assign(scope: scope)
     |> assign(origin: risk_scope_to_url(scope, risk))
+    |> assign_new(:accept_form, fn -> nil end)
     |> add_breadcrumbs(url)
     |> apply_action(socket.assigns.live_action, params)
     |> noreply()
@@ -102,6 +103,42 @@ defmodule ThreatShieldWeb.RiskLive.RiskDetails do
   # events and notifications
 
   @impl true
+  def handle_event("open-accept", _params, socket) do
+    form = socket.assigns.risk |> Ecto.Changeset.change() |> to_form(as: "acceptance")
+    socket |> assign(accept_form: form) |> noreply()
+  end
+
+  def handle_event("close-accept", _params, socket) do
+    socket |> assign(accept_form: nil) |> noreply()
+  end
+
+  def handle_event("accept", %{"acceptance" => params}, socket) do
+    %{current_user: user, risk: risk} = socket.assigns
+
+    case Risks.accept_risk(user, risk, params) do
+      {:ok, _risk} ->
+        socket
+        |> assign(accept_form: nil)
+        |> reload_risk()
+        |> put_flash(:info, dgettext("risks", "The risk is accepted."))
+        |> noreply()
+
+      {:error, %Ecto.Changeset{} = changeset} ->
+        form = changeset |> Map.put(:action, :validate) |> to_form(as: "acceptance")
+        socket |> assign(accept_form: form) |> noreply()
+    end
+  end
+
+  def handle_event("withdraw-acceptance", _params, socket) do
+    %{current_user: user, risk: risk} = socket.assigns
+    {:ok, _risk} = Risks.withdraw_acceptance(user, risk)
+
+    socket
+    |> reload_risk()
+    |> put_flash(:info, dgettext("risks", "The acceptance is withdrawn. The risk is open again."))
+    |> noreply()
+  end
+
   def handle_event("delete", %{"risk_id" => id}, socket) do
     current_user = socket.assigns.current_user
     threat = socket.assigns.threat
@@ -114,22 +151,86 @@ defmodule ThreatShieldWeb.RiskLive.RiskDetails do
   end
 
   @impl true
-  def handle_info({ThreatShieldWeb.RiskLive.RiskForm, {:saved, risk}}, socket) do
-    user = socket.assigns.current_user
-    risk = Risks.get_risk!(user, risk.id)
+  def handle_info({ThreatShieldWeb.RiskLive.RiskForm, {:saved, _risk}}, socket) do
+    socket
+    |> reload_risk()
+    |> assign(:page_title, page_title(socket.assigns.live_action))
+    |> noreply()
+  end
+
+  def handle_info({ThreatShieldWeb.MitigationLive.MitigationForm, {:saved, _mitigation}}, socket) do
+    socket
+    |> noreply()
+  end
+
+  defp reload_risk(socket) do
+    risk = Risks.get_risk!(socket.assigns.current_user, socket.assigns.risk.id)
 
     socket
     |> assign(risk: risk)
     |> assign(threat: risk.threat)
     |> assign(organisation: risk.threat.organisation)
-    |> assign(:page_title, page_title(socket.assigns.live_action))
-    |> noreply()
   end
 
-  @impl true
-  def handle_info({ThreatShieldWeb.MitigationLive.MitigationForm, {:saved, _mitigation}}, socket) do
-    socket
-    |> noreply()
+  # The acceptance of a risk, or why it cannot be accepted
+  attr :risk, :any, required: true
+  attr :scale, :any, required: true
+  attr :may_accept, :boolean, required: true
+
+  defp acceptance(assigns) do
+    %{risk: risk, scale: scale} = assigns
+    level = Risk.level(risk, scale)
+
+    assigns =
+      assign(assigns,
+        state: Risk.acceptance(risk, Date.utc_today()),
+        level: level,
+        acceptable: RiskScale.acceptable?(scale, level)
+      )
+
+    ~H"""
+    <div :if={@state == :active} id="acceptance">
+      <p>
+        {dgettext("risks", "Accepted by %{name} on %{date}, until %{until}",
+          name: @risk.accepted_by,
+          date: Calendar.strftime(@risk.accepted_at, "%Y-%m-%d"),
+          until: @risk.accepted_until
+        )}
+      </p>
+      <p class="whitespace-pre-line text-gray-600">{@risk.acceptance_reason}</p>
+      <.button_secondary
+        :if={@may_accept}
+        type="button"
+        phx-click="withdraw-acceptance"
+        data-confirm={dgettext("risks", "Withdraw the acceptance and open the risk again?")}
+        class="mt-2"
+      >
+        {dgettext("risks", "Withdraw acceptance")}
+      </.button_secondary>
+    </div>
+    <div :if={@state != :active} id="acceptance">
+      <p :if={@state == :expired} class="text-red-700 font-semibold">
+        {dgettext("risks", "The acceptance by %{name} expired on %{until}.",
+          name: @risk.accepted_by,
+          until: @risk.accepted_until
+        )}
+      </p>
+      <p :if={@state == nil} class="text-gray-500">{dgettext("risks", "not accepted")}</p>
+      <div :if={@may_accept}>
+        <.button_primary :if={@acceptable} type="button" phx-click="open-accept" class="mt-2">
+          {dgettext("risks", "Accept risk")}
+        </.button_primary>
+        <p :if={is_nil(@level)} class="help-text">
+          {dgettext("risks", "Rate the risk before it can be accepted.")}
+        </p>
+        <p :if={@level && !@acceptable} class="help-text">
+          {dgettext("risks", "Risks of the level %{level} cannot be accepted, see the risk scale.",
+            level: RiskScale.risk_level_label(@level)
+          )}
+        </p>
+      </div>
+    </div>
+    """
   end
 
   defp page_title(:show), do: "Show Risk"
