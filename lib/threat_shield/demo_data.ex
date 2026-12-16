@@ -255,7 +255,12 @@ defmodule ThreatShield.DemoData do
           target_likelihood: 3,
           target_impact: 2,
           treatment: :accept,
-          status: :closed,
+          status: :assessed,
+          acceptance: %{
+            acceptance_reason:
+              "The stock is counted again after a restore. A restore is rare, and the count takes one day.",
+            accepted_until: ~D[2027-12-31]
+          },
           cost_per_event: 8_000,
           events_per_year: 0.5,
           owner: :owner
@@ -386,8 +391,12 @@ defmodule ThreatShield.DemoData do
   # `{:link, name}`.
   defp create_risks(owner, organisation, threat, risks, members, mitigations_by_name) do
     Enum.reduce(risks, mitigations_by_name, fn {attrs, mitigations}, by_name ->
+      {acceptance, attrs} = Map.pop(attrs, :acceptance)
+
       {:ok, risk} =
         Risks.create_risk(owner, threat.id, with_owner(attrs, members), auto_key: true)
+
+      if acceptance, do: {:ok, _} = Risks.accept_risk(owner, risk, acceptance)
 
       Enum.reduce(mitigations, by_name, fn
         {:link, name}, by_name ->

@@ -172,7 +172,7 @@ defmodule ThreatShieldWeb.ApiTest do
       foreign_ids: foreign_ids
     } do
       asset_fixture(user, organisation)
-      risk_fixture(user, ids["threats"], %{status: :closed, treatment: :accept})
+      risk_fixture(user, ids["threats"], %{status: :assessed, treatment: :accept})
 
       total = fn path -> json_response(request(secret, :get, path), 200)["total"] end
 
@@ -180,7 +180,7 @@ defmodule ThreatShieldWeb.ApiTest do
       assert total.("/assets?component_id=#{ids["components"]}") == 1
       assert total.("/assets?component_id=#{foreign_ids["components"]}") == 0
       assert total.("/threats?asset_id=#{ids["assets"]}&component_id=#{ids["components"]}") == 1
-      assert total.("/risks?status=closed&treatment=accept&threat_id=#{ids["threats"]}") == 1
+      assert total.("/risks?status=assessed&treatment=accept&threat_id=#{ids["threats"]}") == 1
       assert total.("/risks?treatment=reduce") == 0
       assert total.("/mitigations?risk_id=#{ids["risks"]}&status=open") == 1
     end

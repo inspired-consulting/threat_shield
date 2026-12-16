@@ -2,6 +2,7 @@ defmodule ThreatShield.Periodically do
   use GenServer
 
   alias ThreatShield.Members
+  alias ThreatShield.Risks
 
   def start_link(_opts) do
     GenServer.start_link(__MODULE__, %{})
@@ -15,6 +16,7 @@ defmodule ThreatShield.Periodically do
 
   def handle_info(:work, state) do
     Members.delete_expired_invites()
+    Risks.reopen_expired_acceptances()
     # Reschedule once more
     schedule_work()
     {:noreply, state}

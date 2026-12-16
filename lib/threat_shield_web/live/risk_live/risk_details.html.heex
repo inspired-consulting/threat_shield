@@ -40,6 +40,12 @@
       <.label>{dgettext("risks", "Treatment")}</.label>
       <p>{Risk.treatment_label(@risk.treatment) || dgettext("risks", "not decided")}</p>
     </div>
+    <div :if={
+      (@risk.treatment == :accept or @risk.accepted_at) || may?(@membership, :accept_risk)
+    }>
+      <.label>{dgettext("risks", "Acceptance")}</.label>
+      <.acceptance risk={@risk} scale={@scale} may_accept={may?(@membership, :accept_risk)} />
+    </div>
     <div :if={@risk.rating_reason}>
       <.label>{dgettext("risks", "Reason for the rating")}</.label>
       <p class="whitespace-pre-line">{@risk.rating_reason}</p>
@@ -68,6 +74,41 @@
     </div>
   </:attribute>
 </.entity_info>
+
+<.modal :if={@accept_form} id="accept-modal" show on_cancel={JS.push("close-accept")}>
+  <.header>
+    {dgettext("risks", "Accept risk")}
+    <:subtitle>
+      {dgettext(
+        "risks",
+        "The organisation bears the risk as it is rated now. The acceptance ends on the date below, or earlier when the rating, the treatment, or the status changes."
+      )}
+    </:subtitle>
+  </.header>
+  <.simple_form for={@accept_form} id="accept-form" phx-submit="accept">
+    <p
+      :for={{message, _} <- Keyword.get_values(@accept_form.errors, :likelihood)}
+      class="text-red-700"
+    >
+      {message}
+    </p>
+    <.input
+      field={@accept_form[:acceptance_reason]}
+      type="textarea"
+      label={dgettext("risks", "Reason")}
+    />
+    <.input
+      field={@accept_form[:accepted_until]}
+      type="date"
+      label={dgettext("risks", "Accepted until")}
+    />
+    <:actions>
+      <.button_primary phx-disable-with={dgettext("common", "Saving...")}>
+        {dgettext("risks", "Accept risk")}
+      </.button_primary>
+    </:actions>
+  </.simple_form>
+</.modal>
 
 <section class="ts-container mt-8">
   <.modal

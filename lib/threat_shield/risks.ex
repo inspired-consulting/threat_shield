@@ -9,9 +9,9 @@ defmodule ThreatShield.Risks do
   alias ThreatShield.Page
   alias ThreatShield.Repo
   alias ThreatShield.Scope
-  alias ThreatShield.Accounts.User
+  alias ThreatShield.Accounts.{Membership, User}
 
-  alias ThreatShield.Risks.Risk
+  alias ThreatShield.Risks.{Risk, RiskScale}
   alias ThreatShield.Threats.Threat
 
   def get_risk!(%User{id: user_id}, risk_id) do
@@ -101,18 +101,76 @@ defmodule ThreatShield.Risks do
 
   def update_risk(%User{id: user_id}, %Risk{id: risk_id} = risk, attrs) do
     Repo.transaction(fn ->
-      %Risk{key: key, organisation_id: org_id, owner_member_id: owner_member_id} =
+      current =
         Risk.get(risk_id)
         |> Risk.for_user(user_id, :edit_risk)
         |> Repo.one!()
 
-      # The given risk can be older than a key or an owner that somebody else has set.
-      %Risk{risk | key: key, owner_member_id: owner_member_id}
+      # The given risk can be older than the row, for example than a key, an owner, or an
+      # acceptance that somebody else has set. So the changes are computed against the row;
+      # the given risk only adds its preloads.
+      risk
+      |> struct(Map.take(current, Risk.__schema__(:fields)))
       |> Risk.changeset(attrs)
-      |> Owner.put(attrs, org_id)
+      |> Owner.put(attrs, current.organisation_id)
       |> Keys.update_or_rollback()
       |> Repo.preload(Owner.preload(), force: true)
     end)
+  end
+
+  @doc """
+  Accepts a risk until a date, with a reason (`acceptance_reason`, `accepted_until`). Needs the
+  right `:accept_risk`. The risk must be rated, and its level must be acceptable on the risk
+  scale of the organisation, see `ThreatShield.Risks.Risk.acceptance_changeset/3`.
+  """
+  def accept_risk(%User{} = user, %Risk{id: risk_id}, attrs) do
+    Repo.transaction(fn ->
+      risk =
+        Risk.get(risk_id)
+        |> Risk.for_user(user.id, :accept_risk)
+        |> Repo.one!()
+        |> Repo.preload(:organisation)
+
+      membership =
+        Repo.get_by!(Membership, user_id: user.id, organisation_id: risk.organisation_id)
+
+      risk
+      |> Risk.acceptance_changeset(attrs,
+        by: membership,
+        name: Owner.name(user),
+        scale: RiskScale.of(risk.organisation),
+        now: DateTime.utc_now()
+      )
+      |> Repo.update()
+      |> case do
+        {:ok, risk} -> Repo.preload(risk, Owner.preload())
+        {:error, changeset} -> Repo.rollback(changeset)
+      end
+    end)
+  end
+
+  @doc """
+  Withdraws the acceptance of a risk and reopens it. Needs the right `:accept_risk`.
+  """
+  def withdraw_acceptance(%User{id: user_id}, %Risk{id: risk_id}) do
+    Risk.get(risk_id)
+    |> Risk.for_user(user_id, :accept_risk)
+    |> Repo.one!()
+    |> Risk.withdraw_acceptance_changeset()
+    |> Repo.update()
+  end
+
+  @doc """
+  Reopens the risks whose acceptance has ended before `today`: their status becomes
+  "assessed". The acceptance stays, so the pages can show when it expired.
+
+  Runs without a user, as a job of `ThreatShield.Periodically`.
+  """
+  def reopen_expired_acceptances(%Date{} = today \\ Date.utc_today()) do
+    from(r in Risk,
+      where: r.status == :closed and r.treatment == :accept and r.accepted_until < ^today
+    )
+    |> Repo.update_all(set: [status: :assessed, updated_at: NaiveDateTime.utc_now(:second)])
   end
 
   def delete_risk_by_id!(%User{id: user_id}, id) do
